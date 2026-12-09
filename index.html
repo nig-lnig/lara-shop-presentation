@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lara-Shop · présentation de 2 heures</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="presentation.js" defer></script>
+</head>
+<body>
+<div class="viewport">
+<div class="deck" role="region" aria-roledescription="diaporama" aria-label="Présentation Lara-Shop">
+
+<!-- =====================================================================
+     PARTIE 1 · Le problème et ses utilisateurs (6 min)
+     Chaque diapositive : data-min = minutes prévues. Total vérifié : 120.
+     Le texte à dire pour chaque diapositive est dans script.html (pas ici).
+     ===================================================================== -->
+
+<section class="slide title" data-part="1" data-section="Le problème" data-min="1">
+    <p class="kicker"><span class="num">1</span> Développement Web – Langage PHP</p>
+    <h1>Lara-Shop</h1>
+    <p>Une boutique en ligne de papeterie et de fournitures de bureau, construite avec Laravel. Ce qu’elle fait, comment le code fonctionne, et ses limites.</p>
+    <div class="badge-row">
+        <span class="pill">Laravel 12.73</span><span class="pill">PHP 8.2</span><span class="pill">SQLite</span><span class="pill">EST Safi · LP-ISIR 2026/2027</span>
+    </div>
+    <img class="hero-img" src="img/hero-lara-shop.svg" alt="Illustration : cahier, livres, calculatrice et crayons">
+</section>
+
+<section class="slide lead-slide" data-part="1" data-section="Le problème" data-min="2">
+    <p class="kicker"><span class="num">1</span> Le problème</p>
+    <h2>Une papeterie veut vendre en ligne</h2>
+    <div class="body cols-60">
+        <ul class="tight">
+            <li>Des clients <strong>très différents</strong> : particuliers, secteur publique, associations, professions libérales, divers.</li>
+            <li>Chaque client peut avoir une <strong>remise spéciale</strong> (0 à 100 %).</li>
+            <li>Deux <strong>conditions de paiement</strong> : à la livraison (LIV) ou à 30 jours (T30).</li>
+            <li>Il faut <strong>suivre le stock</strong>, garder l’<strong>historique</strong> des commandes et <strong>exporter</strong> les données.</li>
+            <li>Le modèle de données vient du <strong>sujet du cours</strong> : Client, Commande, Fournisseur, Produit, Ligne de commande.</li>
+        </ul>
+        <figure class="shot"><img src="img/captures/home.png" srcset="img/captures/home.png 2x" alt="Page d’accueil de Lara-Shop"><figcaption>Page d’accueil : bandeau et catalogue avec ses filtres.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="1" data-section="Le problème" data-min="2">
+    <p class="kicker"><span class="num">1</span> Les utilisateurs</p>
+    <h2>Trois profils, trois niveaux d’accès</h2>
+    <div class="cards cards-3">
+        <div class="card"><h3>Visiteur</h3><p>Pas connecté.</p><ul><li>Parcourt, cherche, filtre</li><li>Remplit un panier</li><li>Doit se connecter pour commander</li></ul></div>
+        <div class="card accent"><h3>Client</h3><p><code>role = customer</code>, relié à une fiche <code>clients</code>.</p><ul><li>Commande, suit, annule</li><li>Favoris, profil</li><li>Télécharge ses données</li></ul></div>
+        <div class="card dark"><h3>Administrateur</h3><p><code>role = admin</code>, pas de fiche client.</p><ul><li>Clients, fournisseurs, produits</li><li>Statut des commandes</li><li>Tableau de bord, exports</li></ul></div>
+    </div>
+    <p class="small muted" style="margin-top:18px">Source : <code>app/Models/User.php</code> (<code>ROLE_ADMIN</code>, <code>ROLE_CUSTOMER</code>) et <code>routes/web.php</code> (groupes de routes).</p>
+</section>
+
+<section class="slide" data-part="1" data-section="Le problème" data-min="1">
+    <p class="kicker"><span class="num">1</span> Plan</p>
+    <h2>Dix parties</h2>
+    <table class="t agenda">
+        <thead><tr><th>Partie</th><th>Contenu</th></tr></thead>
+        <tbody>
+        <tr><td>1</td><td>Le problème et les utilisateurs</td></tr>
+        <tr><td>2 · 3</td><td>Laravel, et ce qu’il faudrait faire en PHP natif</td></tr>
+        <tr><td>4 · 5</td><td>Architecture et trajet d’une requête · base de données</td></tr>
+        <tr><td>6</td><td>Côté client, avec <strong>démonstration</strong></td></tr>
+        <tr><td>7</td><td>Côté administrateur, avec <strong>démonstration</strong></td></tr>
+        <tr><td>8</td><td>Sécurité, validation, erreurs et règles métier</td></tr>
+        <tr><td>9</td><td>Tests, limites, améliorations</td></tr>
+        <tr><td>10</td><td>Récapitulatif et <strong>questions</strong></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- =====================================================================
+     PARTIE 2 · Laravel et ce que fait un framework (8 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="2" data-section="Laravel" data-min="2">
+    <p class="kicker"><span class="num">2</span> Vocabulaire</p>
+    <h2>Qu’est-ce qu’un framework ?</h2>
+    <div class="body cols-2">
+        <div>
+            <p>Un <strong>framework</strong> (cadre de travail) est un ensemble de code déjà écrit et testé, avec des <strong>conventions</strong> : où ranger chaque fichier, comment nommer les choses.</p>
+            <p>On écrit seulement ce qui est propre à <strong>notre</strong> application ; le framework fait le reste (adresses, base de données, sessions, sécurité…).</p>
+        </div>
+        <div class="cards">
+            <div class="card"><h3>Bibliothèque</h3><p>C’est <strong>nous</strong> qui l’appelons quand on en a besoin (ex. dompdf pour un PDF).</p></div>
+            <div class="card accent"><h3>Framework</h3><p>C’est <strong>lui</strong> qui reçoit la requête et appelle notre code au bon moment (« inversion du contrôle »).</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="2" data-section="Laravel" data-min="2">
+    <p class="kicker"><span class="num">2</span> Laravel</p>
+    <h2>Ce que Laravel fournit</h2>
+    <div class="cards cards-3">
+        <div class="card accent"><h3>Routage</h3><p>Une adresse + un verbe HTTP → une méthode de contrôleur.</p></div>
+        <div class="card accent"><h3>Eloquent (ORM)</h3><p>Chaque table devient une classe PHP ; les relations deviennent des méthodes.</p></div>
+        <div class="card accent"><h3>Blade</h3><p>Des gabarits HTML qui échappent automatiquement l’affichage.</p></div>
+        <div class="card"><h3>Validation</h3><p>Des règles déclarées (<code>required</code>, <code>email</code>…) et des messages d’erreur.</p></div>
+        <div class="card"><h3>Authentification</h3><p>Sessions, mots de passe hachés, middlewares, policies.</p></div>
+        <div class="card"><h3>Migrations, Artisan, tests</h3><p>Le schéma en code, la ligne de commande, PHPUnit intégré.</p></div>
+    </div>
+</section>
+
+<section class="slide" data-part="2" data-section="Laravel" data-min="2">
+    <p class="kicker"><span class="num">2</span> Dans le projet</p>
+    <h2>Où Laravel aide dans Lara-Shop</h2>
+    <table class="t">
+        <thead><tr><th>Besoin de la boutique</th><th>Outil Laravel</th><th>Fichier</th></tr></thead>
+        <tbody>
+        <tr><td>59 adresses (catalogue, panier, admin…)</td><td>Routes, groupes, <code>Route::resource</code></td><td><code>routes/web.php</code></td></tr>
+        <tr><td>Clients, commandes, produits</td><td>Eloquent + relations</td><td><code>app/Models/</code></td></tr>
+        <tr><td>Formulaires sûrs</td><td>Validation, Form Requests, <code>@csrf</code></td><td><code>app/Http/Requests/</code></td></tr>
+        <tr><td>Clients / administrateurs</td><td>Auth, middlewares, policy</td><td><code>app/Http/Middleware/</code>, <code>app/Policies/</code></td></tr>
+        <tr><td>Commande « tout ou rien »</td><td><code>DB::transaction()</code></td><td><code>app/Services/OrderService.php</code></td></tr>
+        <tr><td>Panier sans compte</td><td>Session</td><td><code>app/Services/Cart.php</code></td></tr>
+        <tr><td>Schéma et données de démo</td><td>Migrations, seeders</td><td><code>database/</code></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="slide" data-part="2" data-section="Laravel" data-min="2">
+    <p class="kicker"><span class="num">2</span> Outils</p>
+    <h2>Composer, Artisan et les versions vérifiées</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">composer.json</p>
+            <pre class="code">"require": {
+    "php": "^8.2",
+    "barryvdh/laravel-dompdf": "^3.1",
+    "laravel/framework": "^12.0",
+    "laravel/tinker": "^2.10.1",
+    "phpoffice/phpspreadsheet": "^5.12"
+},</pre>
+            <p class="small" style="margin-top:12px"><code>composer.lock</code> : Laravel <strong>12.73.0</strong>, dompdf 3.1.2, PhpSpreadsheet 5.12.0 · PHP 8.2.26 sur la machine de test.</p>
+        </div>
+        <div class="cards">
+            <div class="card"><h3>Composer</h3><p>Le gestionnaire de dépendances de PHP : <code>composer install</code> télécharge Laravel et les paquets listés.</p></div>
+            <div class="card"><h3>Artisan</h3><p>La ligne de commande de Laravel : <code>migrate</code>, <code>db:seed</code>, <code>serve</code>, <code>test</code>, <code>route:list</code>.</p></div>
+            <div class="card"><h3>Front-end</h3><p>Blade + <code>public/css/app.css</code> + <code>public/js/app.js</code>, <strong>sans</strong> étape de compilation npm.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================================
+     PARTIE 3 · Ce qu'il faudrait faire en PHP natif (6 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="3" data-section="PHP natif" data-min="2">
+    <p class="kicker"><span class="num">3</span> Comparaison</p>
+    <h2>La même boutique en PHP natif</h2>
+    <table class="t">
+        <thead><tr><th>Besoin</th><th>PHP natif : à écrire soi-même</th><th>Laravel : dans Lara-Shop</th></tr></thead>
+        <tbody>
+        <tr><td>Adresses</td><td>un fichier par page, <code>$_GET</code> à lire</td><td><code>/produits/{product:code}</code></td></tr>
+        <tr><td>Base de données</td><td>PDO, SQL et jointures à la main</td><td><code>$order-&gt;lines</code>, <code>Product::available()</code></td></tr>
+        <tr><td>Affichage</td><td><code>htmlspecialchars()</code> à chaque <code>echo</code></td><td><code>{{ $product-&gt;designation }}</code></td></tr>
+        <tr><td>Formulaires</td><td>un <code>if</code> par champ et par règle</td><td><code>$request-&gt;validate([...])</code></td></tr>
+        <tr><td>Sécurité</td><td>jeton CSRF, hachage, contrôle d’accès</td><td><code>@csrf</code>, cast <code>hashed</code>, middlewares</td></tr>
+        <tr><td>Schéma</td><td>script SQL lancé à la main</td><td><code>php artisan migrate</code></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="slide" data-part="3" data-section="PHP natif" data-min="2">
+    <p class="kicker"><span class="num">3</span> Exemple 1</p>
+    <h2>Afficher la fiche d’un produit</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="vs-label native">PHP natif · écrit pour comparer, pas dans le projet</p>
+            <pre class="code" style="font-size:14px">$pdo = new PDO('sqlite:database.sqlite');
+$stmt = $pdo-&gt;prepare(
+    'SELECT * FROM products WHERE code = ?');
+$stmt-&gt;execute([$_GET['code'] ?? '']);
+$product = $stmt-&gt;fetch(PDO::FETCH_ASSOC);
+if (! $product) { http_response_code(404); exit; }
+echo '&lt;h1&gt;'
+    .htmlspecialchars($product['designation'])
+    .'&lt;/h1&gt;';</pre>
+        </div>
+        <div>
+            <p class="vs-label laravel">Laravel · code réel de Lara-Shop</p>
+            <p class="code-file">routes/web.php</p>
+            <pre class="code" style="font-size:14px">Route::get('/produits/{product:code}',
+    [CatalogController::class, 'show'])
+    -&gt;name('catalog.show');</pre>
+            <p class="code-file" style="margin-top:10px">resources/views/catalog/show.blade.php</p>
+            <pre class="code" style="font-size:14px">&lt;h1&gt;{{ $product-&gt;designation }}&lt;/h1&gt;</pre>
+            <ul style="margin-top:12px"><li class="small"><code>{product:code}</code> : Laravel cherche le produit par sa colonne <code>code</code> et renvoie <strong>404</strong> s’il n’existe pas.</li></ul>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="3" data-section="PHP natif" data-min="2">
+    <p class="kicker"><span class="num">3</span> Exemple 2</p>
+    <h2>Valider une inscription</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="vs-label native">PHP natif · écrit pour comparer</p>
+            <pre class="code" style="font-size:12.5px">if (! hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+    exit;
+}
+$errors = [];
+if (! filter_var($_POST['email'] ?? '',
+        FILTER_VALIDATE_EMAIL)) {
+    $errors['email'] = 'E-mail invalide';
+}
+if (strlen($_POST['password'] ?? '') &lt; 10) {
+    $errors['password'] = 'Trop court';
+}
+// … majuscule, chiffre, symbole, e-mail déjà pris,
+// garder les saisies, afficher les erreurs, password_hash()…</pre>
+        </div>
+        <div>
+            <p class="vs-label laravel">Laravel · Auth/RegisterController.php</p>
+            <pre class="code" style="font-size:12.5px">$data = $request-&gt;validate([
+    'name' =&gt; ['required', 'string', 'max:120'],
+    'email' =&gt; User::emailRules(),
+    'password' =&gt; ['required', 'confirmed',
+        Password::defaults()],
+    'street' =&gt; ['required', 'string', 'max:190'],
+    'postal_code' =&gt; ['required', 'string', 'max:10',
+        'regex:/^[0-9A-Za-z \-]+$/'],
+    'city' =&gt; ['required', 'string', 'max:100'],
+]);</pre>
+            <p class="small" style="margin-top:10px">En cas d’erreur : retour au formulaire, champs re-remplis, messages en français. Le CSRF est vérifié <strong>avant</strong> même d’arriver ici.</p>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================================
+     PARTIE 4 · Architecture et trajet d'une requête (10 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="4" data-section="Architecture" data-min="2">
+    <p class="kicker"><span class="num">4</span> Organisation</p>
+    <h2>Où trouver chaque chose</h2>
+    <div class="body cols-60">
+        <table class="t compact">
+            <tbody>
+            <tr><td><code>routes/web.php</code></td><td>toutes les adresses, en 4 groupes</td></tr>
+            <tr><td><code>app/Http/Controllers/</code></td><td>boutique ; <code>Admin/</code> ; <code>Auth/</code></td></tr>
+            <tr><td><code>app/Services/</code></td><td><code>Cart</code>, <code>OrderService</code>, <code>PriceCalculator</code></td></tr>
+            <tr><td><code>app/Models/</code></td><td>6 modèles + 2 traits (<code>Concerns/</code>)</td></tr>
+            <tr><td><code>app/Http/Middleware/</code>, <code>app/Policies/</code></td><td>qui a le droit</td></tr>
+            <tr><td><code>app/Support/</code></td><td>exports CSV, Excel, PDF</td></tr>
+            <tr><td><code>resources/views/</code></td><td>gabarits Blade</td></tr>
+            <tr><td><code>database/</code></td><td>migrations, seeders, factories</td></tr>
+            <tr><td><code>tests/</code></td><td>10 classes de tests</td></tr>
+            </tbody>
+        </table>
+        <div class="cards">
+            <div class="card accent"><h3>MVC</h3><p><strong>M</strong>odèle (les données), <strong>V</strong>ue (l’écran), <strong>C</strong>ontrôleur (l’aiguilleur entre les deux).</p></div>
+            <div class="card"><h3>+ une couche « services »</h3><p>Les règles qui touchent plusieurs modèles (une commande, ses lignes, le stock) ne sont ni dans le contrôleur ni dans un modèle.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="4" data-section="Architecture" data-min="3">
+    <p class="kicker"><span class="num">4</span> Trajet d’une requête</p>
+    <h2>Du clic à la page affichée</h2>
+    <div class="flow">
+        <div class="step"><b>Navigateur</b>GET /produits/Pr-000017</div><div class="arrow">→</div>
+        <div class="step"><b>Route</b><code>routes/web.php</code> choisit l’action</div><div class="arrow">→</div>
+        <div class="step"><b>Middlewares</b>session, CSRF, <code>auth</code>, rôle</div><div class="arrow">→</div>
+        <div class="step"><b>Contrôleur</b>lit la requête, coordonne</div><div class="arrow">→</div>
+        <div class="step"><b>Service / Modèle</b>règles métier, Eloquent</div><div class="arrow">→</div>
+        <div class="step"><b>Base</b>SQL généré par Eloquent</div><div class="arrow">→</div>
+        <div class="step"><b>Vue Blade</b>HTML renvoyé</div>
+    </div>
+    <div class="cards cards-3">
+        <div class="card"><h3>Point d’entrée unique</h3><p>Toutes les requêtes passent par <code>public/index.php</code>.</p></div>
+        <div class="card"><h3>Middleware</h3><p>Un filtre traversé <strong>avant</strong> le contrôleur ; il peut laisser passer ou arrêter (403, redirection).</p></div>
+        <div class="card"><h3>Réponse</h3><p>Une vue HTML, une redirection, un JSON (fetch) ou un fichier (PDF, Excel, CSV, ZIP).</p></div>
+    </div>
+</section>
+
+<section class="slide" data-part="4" data-section="Architecture" data-min="3">
+    <p class="kicker"><span class="num">4</span> Exemple réel</p>
+    <h2>La fiche produit, étape par étape</h2>
+    <p class="code-file">app/Http/Controllers/CatalogController.php</p>
+    <pre class="code" style="font-size:15.5px">public function show(Request $request, Product $product)
+{
+    <span class="c">// Hidden or archived products: 404 for customers. Admins may preview them.</span>
+    abort_unless($product-&gt;isPurchasable() || $request-&gt;user()?-&gt;isAdmin(), 404);
+
+    $product-&gt;load('supplier');
+    $isFavorite = $request-&gt;user()?-&gt;favoriteProducts()-&gt;whereKey($product-&gt;id)-&gt;exists() ?? false;
+
+    $related = Product::available()
+        -&gt;where('family', $product-&gt;family)
+        -&gt;whereKeyNot($product-&gt;id)
+        -&gt;inRandomOrder()-&gt;limit(4)-&gt;get();
+
+    return view('catalog.show', compact('product', 'isFavorite', 'related'));
+}</pre>
+</section>
+
+<section class="slide" data-part="4" data-section="Architecture" data-min="2">
+    <p class="kicker"><span class="num">4</span> Les routes</p>
+    <h2>Quatre groupes de routes</h2>
+    <p class="code-file">routes/web.php (extraits)</p>
+    <pre class="code" style="font-size:15px">Route::get('/panier', [CartController::class, 'index'])-&gt;name('cart.index');      <span class="c">// 1. public</span>
+
+Route::middleware('guest')-&gt;group(function () {                                    <span class="c">// 2. invités</span>
+    Route::post('/connexion', [LoginController::class, 'store'])-&gt;middleware('throttle:10,1');
+});
+
+Route::middleware(['auth', 'customer'])-&gt;group(function () {                       <span class="c">// 3. clients</span>
+    Route::post('/commande', [CheckoutController::class, 'store'])-&gt;name('checkout.store');
+});
+
+Route::middleware(['auth', 'admin'])-&gt;prefix('admin')-&gt;name('admin.')-&gt;group(function () {  <span class="c">// 4. admin</span>
+    Route::resource('clients', Admin\ClientController::class)-&gt;except('show');
+});</pre>
+</section>
+
+<!-- =====================================================================
+     PARTIE 5 · Base de données (12 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="5" data-section="Base de données" data-min="3">
+    <p class="kicker"><span class="num">5</span> Schéma</p>
+    <h2 class="h2-compact">Cinq entités du sujet, deux tables ajoutées</h2>
+    <div class="er-wide"><img src="img/schema-base.svg" alt="Schéma : users, clients, orders, order_lines, products, suppliers, favorites" style="width:100%;max-height:470px"></div>
+</section>
+
+<section class="slide" data-part="5" data-section="Base de données" data-min="2">
+    <p class="kicker"><span class="num">5</span> Eloquent</p>
+    <h2>Les relations deviennent des méthodes</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Models/Order.php</p>
+            <pre class="code" style="font-size:14px"><span class="c">/** Rule 2: an order is placed by exactly one client. */</span>
+public function client(): BelongsTo
+{
+    return $this-&gt;belongsTo(Client::class);
+}
+
+<span class="c">/** Rule 3: an order contains one or more products (order lines). */</span>
+public function lines(): HasMany
+{
+    return $this-&gt;hasMany(OrderLine::class);
+}</pre>
+        </div>
+        <div class="cards">
+            <div class="card"><h3>Utilisation</h3><p><code>$order-&gt;client-&gt;name</code><br><code>$order-&gt;lines</code> (une collection)</p></div>
+            <div class="card"><h3>Chargement anticipé</h3><p><code>Order::with('client')</code> : une requête pour tous les clients au lieu d’une par commande.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="5" data-section="Base de données" data-min="2">
+    <p class="kicker"><span class="num">5</span> Contraintes</p>
+    <h2>La base protège aussi les données</h2>
+    <table class="t">
+        <thead><tr><th>Contrainte</th><th>Où</th><th>Ce qu’elle empêche</th></tr></thead>
+        <tbody>
+        <tr><td>Index <strong>unique</strong> sur les codes</td><td><code>code</code>, <code>number</code></td><td>deux Cli-000001</td></tr>
+        <tr><td>Unique <code>(order_id, product_id)</code></td><td><code>order_lines</code></td><td>deux lignes pour le même produit</td></tr>
+        <tr><td>Unique <code>checkout_token</code></td><td><code>orders</code></td><td>une commande en double</td></tr>
+        <tr><td>Clé étrangère <code>restrictOnDelete</code></td><td>commandes → client, lignes → produit</td><td>supprimer ce que l’historique utilise</td></tr>
+        <tr><td><code>cascadeOnDelete</code></td><td>lignes, favoris</td><td>des lignes orphelines</td></tr>
+        <tr><td><code>DECIMAL(10,2)</code></td><td>prix et totaux</td><td>les erreurs d’arrondi des flottants</td></tr>
+        <tr><td><code>enum</code></td><td>type, famille, paiement, statut</td><td>une valeur hors liste</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="slide" data-part="5" data-section="Base de données" data-min="2">
+    <p class="kicker"><span class="num">5</span> Migrations</p>
+    <h2>Le schéma écrit en PHP</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">database/migrations/2026_11_23_000004_create_orders_table.php</p>
+            <pre class="code" style="font-size:13px">Schema::create('orders', function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;string('number', 20)-&gt;nullable()-&gt;unique(); <span class="c">// Com-000001</span>
+    $table-&gt;dateTime('order_date');                     <span class="c">// Date commande</span>
+    $table-&gt;enum('payment_terms', ['LIV', 'T30']);      <span class="c">// Condition</span>
+    $table-&gt;foreignId('client_id')-&gt;constrained()       <span class="c">// Code Client</span>
+        -&gt;restrictOnDelete();
+    <span class="c">// …</span>
+    $table-&gt;decimal('total', 10, 2);
+    <span class="c">// blocks double submits:</span>
+    $table-&gt;string('checkout_token', 64)-&gt;nullable()-&gt;unique();
+    <span class="c">// stock restored only once:</span>
+    $table-&gt;timestamp('stock_restored_at')-&gt;nullable();
+    $table-&gt;timestamps();
+});</pre>
+        </div>
+        <div class="cards">
+            <div class="card"><h3>Une migration</h3><p>Une classe avec <code>up()</code> (appliquer) et <code>down()</code> (annuler).</p></div>
+            <div class="card"><h3>Versionnée</h3><p>Rangée dans Git avec le code : tout le monde a le même schéma.</p></div>
+            <div class="card"><h3>Commande</h3><p><code>php artisan migrate</code> exécute celles qui n’ont pas encore tourné.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="5" data-section="Base de données" data-min="1.5">
+    <p class="kicker"><span class="num">5</span> Deux traits partagés</p>
+    <h2>Codes métier et archivage</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">app/Models/Concerns/HasBusinessCode.php</p>
+            <pre class="code" style="font-size:13px">static::created(function ($model) {
+    $column = $model-&gt;codeColumn ?? 'code';
+
+    if (empty($model-&gt;{$column})) {
+        $model-&gt;{$column} = $model-&gt;codePrefix.'-'
+            .str_pad((string) $model-&gt;id, 6, '0', STR_PAD_LEFT);
+        $model-&gt;saveQuietly();
+    }
+});</pre>
+        </div>
+        <div>
+            <p class="code-file">app/Models/Concerns/Archivable.php</p>
+            <pre class="code" style="font-size:13.5px">public function archive(): void
+{
+    $this-&gt;forceFill(['archived_at' =&gt; now()])-&gt;save();
+}
+
+public function scopeActive(Builder $query): Builder
+{
+    return $query-&gt;whereNull('archived_at');
+}</pre>
+            <p class="small" style="margin-top:8px">Utilisés par <code>Client</code>, <code>Product</code>, <code>Supplier</code> (et <code>Order</code> pour le code seulement).</p>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="5" data-section="Base de données" data-min="1.5">
+    <p class="kicker"><span class="num">5</span> Seeders</p>
+    <h2>Des données de démonstration réalistes</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">database/seeders/DatabaseSeeder.php</p>
+            <pre class="code" style="font-size:15px">$this-&gt;call([
+    SupplierSeeder::class,
+    ProductSeeder::class,
+    ClientSeeder::class,
+    OrderSeeder::class,
+]);</pre>
+            <p class="small" style="margin-top:10px"><code>php artisan migrate:fresh --seed</code> : tout effacer, recréer les tables, remettre les données.</p>
+        </div>
+        <ul class="tight">
+            <li><strong>6</strong> fournisseurs, <strong>30</strong> produits (certains en stock faible ou en rupture)</li>
+            <li><strong>8</strong> clients, dont 5 avec un compte, + 1 administrateur</li>
+            <li><strong>17</strong> commandes dans tous les statuts, totaux calculés par <code>PriceCalculator</code></li>
+            <li>Un ancien prix figé : la ramette coûtait 45,00 DH, elle vaut 49,90 DH aujourd’hui</li>
+        </ul>
+    </div>
+</section>
+<!-- =====================================================================
+     PARTIE 6 · Côté client (22 min, dont 10 de démonstration)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="6" data-section="Côté client" data-min="1">
+    <p class="kicker"><span class="num">6</span> Vue d’ensemble</p>
+    <h2>Ce que le client peut faire</h2>
+    <div class="body cols-60">
+        <table class="t">
+            <thead><tr><th>Fonctionnalité</th><th>Adresse</th></tr></thead>
+            <tbody>
+            <tr><td>Catalogue, recherche, filtres, tri</td><td><code>/</code></td></tr>
+            <tr><td>Fiche produit, produits proches</td><td><code>/produits/{code}</code></td></tr>
+            <tr><td>Panier (même sans compte)</td><td><code>/panier</code></td></tr>
+            <tr><td>Inscription, connexion</td><td><code>/inscription</code>, <code>/connexion</code></td></tr>
+            <tr><td>Commande LIV / T30</td><td><code>/commande</code></td></tr>
+            <tr><td>Historique, suivi, annulation, PDF</td><td><code>/mes-commandes</code></td></tr>
+            <tr><td>Favoris · profil · mes données</td><td><code>/favoris</code>, <code>/profil</code>, <code>/mes-donnees</code></td></tr>
+            </tbody>
+        </table>
+        <figure class="shot phone"><img src="img/captures/mobile-catalog.png" srcset="img/captures/mobile-catalog.png 2x" alt="Catalogue sur téléphone"><figcaption>La même boutique sur un écran de téléphone.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="2">
+    <p class="kicker"><span class="num">6</span> Catalogue</p>
+    <h2>Les filtres vivent dans l’adresse</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Models/Product.php · scopeFilter (extrait)</p>
+            <pre class="code" style="font-size:12.5px">return $query
+    -&gt;when($filters['q'] ?? null, function ($q, $search) {
+        $q-&gt;where(fn ($w) =&gt; $w
+            -&gt;where('designation', 'like', "%{$search}%")
+            -&gt;orWhere('code', 'like', "%{$search}%"));
+    })
+    -&gt;when($filters['family'] ?? null,
+        fn ($q, $family) =&gt; $q-&gt;where('family', $family))
+    -&gt;when(is_numeric($filters['min_price'] ?? null),
+        fn ($q) =&gt; $q-&gt;where('unit_price', '&gt;=', $filters['min_price']))
+    <span class="c">// … max_price, supplier_id, stock, in_stock : même principe</span></pre>
+            <p class="code-file" style="margin-top:10px">app/Http/Controllers/CatalogController.php</p>
+            <pre class="code" style="font-size:12.5px">$products = Product::available()
+    -&gt;with('supplier')
+    -&gt;filter($filters)
+    -&gt;sortBy($filters['sort'] ?? null)
+    -&gt;paginate(config('shop.per_page'))
+    -&gt;withQueryString();</pre>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-filters.png" srcset="img/captures/deck-filters.png 2x" alt="Catalogue filtré"><figcaption>Famille Bureautique, prix ≤ 100 DH, en stock, prix croissant.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="1">
+    <p class="kicker"><span class="num">6</span> Fiche produit</p>
+    <h2>Stock visible, produits masqués protégés</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">app/Models/Product.php</p>
+            <pre class="code" style="font-size:15px">public function isPurchasable(): bool
+{
+    return ! $this-&gt;isArchived() &amp;&amp; $this-&gt;is_listed;
+}
+
+public function scopeAvailable(Builder $query): Builder
+{
+    return $query-&gt;active()-&gt;where('is_listed', true);
+}</pre>
+            <p class="small" style="margin-top:10px">Un produit décoché « visible » disparaît du catalogue, de la recherche, du panier et de la commande, mais reste dans l’admin et l’historique.</p>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-product-low.png" srcset="img/captures/deck-product-low.png 2x" alt="Fiche produit en stock faible"><figcaption>Stock faible : Pr-000015, 2 en stock.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="2">
+    <p class="kicker"><span class="num">6</span> Panier</p>
+    <h2>Le panier vit dans la session</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Services/Cart.php</p>
+            <pre class="code" style="font-size:14px"><span class="c">/**
+ * The shopping cart, stored in the session as
+ * [product_id =&gt; quantity]. Only ids and quantities are stored:
+ * prices are ALWAYS read again from the database, so a customer
+ * can never change a price from the browser.
+ */</span>
+public function set(int $productId, int $quantity): void
+{
+    $items = $this-&gt;items();
+
+    if ($quantity &lt;= 0) {
+        unset($items[$productId]);
+    } else {
+        $items[$productId] = $quantity;
+    }
+
+    session([self::KEY =&gt; $items]);
+}</pre>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-cart-discount.png" srcset="img/captures/deck-cart-discount.png 2x" alt="Panier avec remise"><figcaption>Khadija (Cli-000001) : 3 cahiers, remise de 10 %, 33,75 DH.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="2">
+    <p class="kicker"><span class="num">6</span> Comptes</p>
+    <h2>S’inscrire crée deux enregistrements</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Http/Controllers/Auth/RegisterController.php</p>
+            <pre class="code" style="font-size:13px">$user = DB::transaction(function () use ($data) {
+    $client = Client::create([
+        'name' =&gt; $data['name'],
+        <span class="c">// … street, postal_code, city</span>
+        'type' =&gt; Client::DEFAULT_TYPE, <span class="c">// admin can change it later</span>
+        'special_discount' =&gt; 0,        <span class="c">// admin can change it later</span>
+    ]);
+
+    $user = new User([...]);
+    $user-&gt;role = User::ROLE_CUSTOMER;
+    $user-&gt;client_id = $client-&gt;id;
+    $user-&gt;save();
+
+    return $user;
+});</pre>
+        </div>
+        <div>
+            <figure class="shot short"><img src="img/captures/deck-register.png" srcset="img/captures/deck-register.png 2x" alt="Formulaire d’inscription avec erreurs"><figcaption>Erreurs sous chaque champ ; règles du mot de passe cochées en direct.</figcaption></figure>
+            <p class="code-file" style="margin-top:12px">app/Http/Controllers/Auth/LoginController.php</p>
+            <pre class="code" style="font-size:12.5px">if (! Auth::attempt($credentials,
+        $request-&gt;boolean('remember'))) { ... }
+$request-&gt;session()-&gt;regenerate();</pre>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="1.5">
+    <p class="kicker"><span class="num">6</span> Commande</p>
+    <h2>Vérifier et confirmer</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Http/Controllers/CheckoutController.php</p>
+            <pre class="code" style="font-size:12.5px">$data = $request-&gt;validate([
+    'payment_terms' =&gt; ['required',
+        Rule::in(array_keys(Order::PAYMENT_TERMS))],
+    'checkout_token' =&gt; ['required', 'uuid'],
+], [
+    'payment_terms.required' =&gt; 'Choisissez une condition de paiement.',
+]);
+
+try {
+    $order = $orders-&gt;placeOrder(
+        $request-&gt;user()-&gt;client,
+        $cart-&gt;items(),
+        $data['payment_terms'],
+        $data['checkout_token'],
+    );
+} catch (CheckoutException $e) {
+    return redirect()-&gt;route('cart.index')-&gt;with('error', $e-&gt;getMessage());
+}
+
+$cart-&gt;clear();</pre>
+        </div>
+        <div>
+        <figure class="shot"><img src="img/captures/deck-checkout-error.png" srcset="img/captures/deck-checkout-error.png 2x" alt="Condition de paiement manquante"><figcaption>Confirmer sans choisir : le serveur répond « Choisissez une condition de paiement. »</figcaption></figure>
+            <div class="card" style="margin-top:16px;padding:14px 18px">
+                <p style="font-size:17px"><strong>Échec</strong> (panier vide, produit retiré, stock insuffisant) : <code>CheckoutException</code>, rien n’est enregistré, retour au panier avec le message.</p>
+                <p style="font-size:17px;margin:0"><strong>Succès</strong> : le panier est vidé, la page de la commande s’ouvre avec « Merci, votre commande est confirmée ».</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="1.5">
+    <p class="kicker"><span class="num">6</span> Après la commande</p>
+    <h2>Historique, suivi, PDF et annulation</h2>
+    <div class="body cols-2" style="flex:0 0 auto">
+        <div>
+            <p class="code-file">app/Http/Controllers/OrderController.php</p>
+            <pre class="code" style="font-size:14px">public function cancel(Order $order, OrderService $orders)
+{
+    Gate::authorize('cancel', $order);
+
+    $orders-&gt;changeStatus($order, 'cancelled');
+
+    return back()-&gt;with('success',
+        "La commande {$order-&gt;number} a été annulée. …");
+}</pre>
+        </div>
+        <div>
+            <ul class="tight">
+                <li>Suivi : En attente → En préparation → Expédiée → Livrée</li>
+                <li>Le client annule <strong>seulement</strong> si la commande est « En attente »</li>
+                <li>PDF réel (dompdf) et version imprimable HTML</li>
+            </ul>
+        </div>
+    </div>
+    <figure class="shot" style="margin-top:18px"><img style="max-height:190px" src="img/captures/deck-tracking.png" srcset="img/captures/deck-tracking.png 2x" alt="Suivi d’une commande expédiée"><figcaption>Com-000002 expédiée : seuls « Télécharger le PDF » et « Imprimer » restent, le bouton « Annuler » n’apparaît plus.</figcaption></figure>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="1">
+    <p class="kicker"><span class="num">6</span> Espace client</p>
+    <h2>Favoris, profil, « Mes données »</h2>
+    <div class="body">
+        <ul class="tight two-col" style="font-size:19px">
+            <li><strong>Favoris</strong> : un bouton cœur ajoute ou retire (<code>toggle</code> sur la table <code>favorites</code>).</li>
+            <li><strong>Profil</strong> : nom, e-mail, adresse, mot de passe. Le type de client et la remise sont affichés mais <strong>non modifiables</strong> par le client.</li>
+            <li><strong>Mes données</strong> : profil, commandes, lignes, favoris en CSV, Excel ou PDF ; rapport PDF complet, classeur Excel, archive ZIP.</li>
+            <li>Chaque requête est limitée à <strong>son</strong> <code>client_id</code>.</li>
+        </ul>
+        <figure class="shot wide"><img style="max-height:250px" src="img/captures/deck-my-data.png" srcset="img/captures/deck-my-data.png 2x" alt="Page Mes données"><figcaption>« Mes données » : chaque jeu en CSV, Excel ou PDF, plus rapport complet, classeur et archive ZIP.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="6" data-section="Côté client" data-min="10">
+    <p class="kicker"><span class="num">6</span> Démonstration <span class="demo-badge">EN DIRECT </span></p>
+    <h2 class="h2-compact">Le parcours d’un client</h2>
+    <ol class="steps">
+        <li>En visiteur : « cahier » → 2 résultats ; « Réinitialiser », puis <em>Bureautique</em> + « en stock », prix croissant.<small>CatalogController@index · Product::scopeFilter</small></li>
+        <li>Fiche <strong>Pr-000015</strong> (étiqueteuse, 2 en stock) : ajouter 2, puis « Ajouter » encore une fois → refus « Stock insuffisant ».<small>CartController@store</small></li>
+        <li>Panier : retirer l’étiqueteuse ; ajouter 3 × <strong>Pr-000002</strong> (cahier, 12,50 DH) → 37,50 DH, sans remise.<small>CartController@destroy · Cart::summary</small></li>
+        <li>« Se connecter pour commander » → <code>client@larashop.test</code> / <code>password</code> → retour au panier : remise 10 %, <strong>33,75 DH</strong>.<small>LoginController@store · session conservée</small></li>
+        <li>« Passer la commande » : valider sans condition → erreur ; choisir <em>À 30 jours</em> → confirmer.<small>CheckoutController@store · OrderService::placeOrder</small></li>
+        <li>Page de la commande : suivi, PDF, puis « Annuler » → stock restitué.<small>OrderPolicy::cancel · OrderService::changeStatus</small></li>
+        <li>« Mes données » → Commandes en Excel (<code>mes-donnees-commandes.xlsx</code>) ; puis taper <code>/admin</code> → 403. Se déconnecter.<small>AccountDataController · EnsureUserIsAdmin</small></li>
+    </ol>
+</section>
+
+<!-- =====================================================================
+     PARTIE 7 · Côté administrateur (18 min, dont 9 de démonstration)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="7" data-section="Côté administrateur" data-min="1.5">
+    <p class="kicker"><span class="num">7</span> Tableau de bord</p>
+    <h2>L’essentiel en un écran</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">app/Http/Controllers/Admin/DashboardController.php</p>
+            <pre class="code" style="font-size:13px">$stats = [
+    'clients' =&gt; Client::whereNull('archived_at')
+        -&gt;count(),
+    'suppliers' =&gt; Supplier::whereNull('archived_at')
+        -&gt;count(),
+    'products' =&gt; Product::available()-&gt;count(),
+    'orders' =&gt; Order::count(),
+    'pending' =&gt; Order::where('status', 'pending')
+        -&gt;count(),
+    'revenue' =&gt; Order::where('status', '!=', 'cancelled')
+        -&gt;sum('total'),
+];</pre>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-admin-dashboard.png" srcset="img/captures/deck-admin-dashboard.png 2x" alt="Tableau de bord administrateur"><figcaption>Compteurs, « Commandes récentes » et « Stock faible ».</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="7" data-section="Côté administrateur" data-min="2">
+    <p class="kicker"><span class="num">7</span> Un seul patron</p>
+    <h2>CRUD : une ligne, six routes, plus « restaurer »</h2>
+    <p class="code-file">routes/web.php</p>
+    <pre class="code" style="font-size:15px">Route::resource('produits', Admin\ProductController::class)
+    -&gt;parameters(['produits' =&gt; 'product'])-&gt;names('products')-&gt;except('show');
+Route::patch('produits/{product}/restaurer', [Admin\ProductController::class, 'restore'])-&gt;name('products.restore');</pre>
+    <table class="t" style="margin-top:14px">
+        <thead><tr><th>Verbe</th><th>Adresse</th><th>Méthode</th><th>Rôle</th></tr></thead>
+        <tbody>
+        <tr><td><span class="m get">GET</span></td><td><code>/admin/produits</code></td><td><code>index</code></td><td>liste filtrée et paginée</td></tr>
+        <tr><td><span class="m get">GET</span></td><td><code>/admin/produits/create</code> · <code>/{id}/edit</code></td><td><code>create</code> · <code>edit</code></td><td>formulaire vide ou rempli</td></tr>
+        <tr><td><span class="m post">POST</span> · <span class="m put">PUT</span></td><td><code>/admin/produits</code> · <code>/{id}</code></td><td><code>store</code> · <code>update</code></td><td>valider puis enregistrer</td></tr>
+        <tr><td><span class="m delete">DELETE</span> · <span class="m patch">PATCH</span></td><td><code>/{id}</code> · <code>/{id}/restaurer</code></td><td><code>destroy</code> · <code>restore</code></td><td>supprimer ou archiver · restaurer</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="slide" data-part="7" data-section="Côté administrateur" data-min="1.5">
+    <p class="kicker"><span class="num">7</span> Ce qui change</p>
+    <h2>Clients, fournisseurs, produits : les différences</h2>
+    <table class="t">
+        <thead><tr><th></th><th>Clients</th><th>Fournisseurs</th><th>Produits</th></tr></thead>
+        <tbody>
+        <tr><td>Validation</td><td><code>ClientRequest</code></td><td>règles dans le contrôleur</td><td><code>ProductRequest</code></td></tr>
+        <tr><td>Champs propres</td><td>type (PU…DI), remise 0–100 %</td><td>nom, ville</td><td>prix, famille, fournisseur, stock, seuil, image, visibilité</td></tr>
+        <tr><td>« Supprimer » archive si…</td><td>commandes <strong>ou</strong> compte</td><td>au moins un produit</td><td>présent dans une commande</td></tr>
+        <tr><td>Filtres</td><td>recherche, type, archivés</td><td>recherche, archivés</td><td>recherche, famille, fournisseur, stock faible, visibilité, archivés</td></tr>
+        <tr><td>Effet d’une modification</td><td>remise : commandes <strong>futures</strong></td><td>—</td><td>prix : commandes <strong>futures</strong></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="slide" data-part="7" data-section="Côté administrateur" data-min="1.5">
+    <p class="kicker"><span class="num">7</span> Produits</p>
+    <h2>Prix, stock, image et visibilité</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Http/Requests/ProductRequest.php (extrait)</p>
+            <pre class="code" style="font-size:13px">protected function prepareForValidation(): void
+{
+    <span class="c">// Accept "12,50" as well as "12.50" for the price.</span>
+    if (is_string($this-&gt;unit_price)) {
+        $this-&gt;merge(['unit_price' =&gt;
+            str_replace(',', '.', trim($this-&gt;unit_price))]);
+    }
+    <span class="c">// An unchecked checkbox sends nothing: turn "absent" into false.</span>
+    $this-&gt;merge(['is_listed' =&gt; $this-&gt;boolean('is_listed')]);
+}
+
+<span class="c">// rules():</span>
+'unit_price' =&gt; ['required',
+    'regex:/^\d{1,8}(\.\d{1,2})?$/', 'numeric', 'gt:0'],
+'supplier_id' =&gt; ['required',
+    Rule::exists('suppliers', 'id')-&gt;whereNull('archived_at')],
+'image' =&gt; ['nullable', 'image', 'mimes:jpg,jpeg,png,webp',
+    'max:'.self::maxImageKb()],</pre>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-product-form.png" srcset="img/captures/deck-product-form.png 2x" alt="Formulaire produit avec erreur de prix"><figcaption>Prix « abc » refusé : la saisie reste, l’erreur s’affiche sous le champ.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="7" data-section="Côté administrateur" data-min="1.5">
+    <p class="kicker"><span class="num">7</span> Commandes</p>
+    <h2>Un parcours, des étapes autorisées</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Models/Order.php</p>
+            <pre class="code" style="font-size:14px"><span class="c">/** Which status can follow which one.
+    Delivered and cancelled are final. */</span>
+public const NEXT_STATUSES = [
+    'pending' =&gt; ['preparing', 'cancelled'],
+    'preparing' =&gt; ['shipped', 'cancelled'],
+    'shipped' =&gt; ['delivered'],
+    'delivered' =&gt; [],
+    'cancelled' =&gt; [],
+];</pre>
+            <p class="code-file" style="margin-top:10px">app/Http/Controllers/Admin/OrderController.php</p>
+            <pre class="code" style="font-size:14px">Gate::authorize('updateStatus', $order);
+$data = $request-&gt;validate([
+    'status' =&gt; ['required', Rule::in(array_keys(Order::STATUSES))],
+]);
+$orders-&gt;changeStatus($order, $data['status']);</pre>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-order-status.png" srcset="img/captures/deck-order-status.png 2x" alt="Changement de statut"><figcaption>Com-000017 « En attente » : seuls « En préparation » et « Annulée » sont proposés.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="7" data-section="Côté administrateur" data-min="1">
+    <p class="kicker"><span class="num">7</span> Exports</p>
+    <h2>Un jeu de données, trois formats</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">app/Http/Controllers/Admin/ExportController.php</p>
+            <pre class="code" style="font-size:14px">return match ($format) {
+    'csv' =&gt; CsvExport::download($fileName, $data),
+    'xlsx' =&gt; XlsxExport::download($fileName, $label, $data,
+        $filtersText),
+    'pdf' =&gt; PdfExport::report($fileName, $label,
+        [$label =&gt; $data], $filtersText),
+};</pre>
+            <ul class="tight" style="margin-top:12px">
+                <li>7 jeux : clients, fournisseurs, produits, commandes, lignes, favoris, comptes</li>
+                <li>« Exporter ces résultats » garde les <strong>filtres</strong> de la liste</li>
+                <li>Export complet : classeur Excel à 7 onglets ou ZIP de CSV</li>
+                <li>Protection : une cellule commençant par <code>= + - @</code> n’est jamais exécutée comme formule</li>
+            </ul>
+        </div>
+        <figure class="shot wide"><img src="img/captures/deck-exports.png" srcset="img/captures/deck-exports.png 2x" alt="Page des exports"><figcaption>Page « Exports » de l’administration.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="7" data-section="Côté administrateur" data-min="9">
+    <p class="kicker"><span class="num">7</span> Démonstration <span class="demo-badge">EN DIRECT </span></p>
+    <h2 class="h2-compact">Le parcours de l’administrateur</h2>
+    <ol class="steps">
+        <li>Se connecter <code>admin@larashop.test</code> / <code>password</code> → tableau de bord : la commande annulée apparaît, stock faible.<small>Admin\DashboardController</small></li>
+        <li>Commandes : filtrer « En attente » ; ouvrir <strong>Com-000017</strong> → « En préparation » puis « Expédiée ».<small>Admin\OrderController@updateStatus · Order::NEXT_STATUSES</small></li>
+        <li>Produits → Nouveau : prix « abc » → erreur ; puis « Taille-crayon métal », <strong>4,50</strong>, Fourniture, stock 20 → créé.<small>ProductRequest · HasBusinessCode</small></li>
+        <li>Supprimer ce nouveau produit → <strong>supprimé</strong> ; supprimer Pr-000001 → <strong>archivé</strong> ; filtre « Archivés » → Restaurer.<small>Admin\ProductController@destroy · Archivable</small></li>
+        <li>Clients → modifier Cli-000001 : remise 150 → bloquée par le navigateur ; le serveur vérifie aussi (0 à 100). Annuler.<small>ClientRequest · between:0,100</small></li>
+        <li>Produits filtrés « Stock faible » → Exporter ces résultats en Excel ; Exports → archive ZIP complète.<small>Admin\ExportController · XlsxExport · CsvExport::zip</small></li>
+    </ol>
+</section>
+<!-- =====================================================================
+     PARTIE 8 · Sécurité, validation, erreurs, règles métier (14 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="8" data-section="Sécurité et règles" data-min="2">
+    <p class="kicker"><span class="num">8</span> Vue d’ensemble</p>
+    <h2>Les protections, et qui les fournit</h2>
+    <table class="t" style="font-size:17px">
+        <thead><tr><th>Menace</th><th>Protection</th><th>Origine</th></tr></thead>
+        <tbody>
+        <tr><td>Injection SQL</td><td>requêtes Eloquent avec paramètres liés</td><td>Laravel</td></tr>
+        <tr><td>XSS (script injecté)</td><td><code>{{ }}</code> échappe tout affichage</td><td>Laravel</td></tr>
+        <tr><td>CSRF (requête forgée)</td><td>jeton <code>@csrf</code> vérifié sur POST/PUT/PATCH/DELETE</td><td>Laravel</td></tr>
+        <tr><td>Mots de passe</td><td>hachage (cast <code>hashed</code>), 10 caractères + mixte, fuite publique refusée</td><td>Laravel + projet</td></tr>
+        <tr><td>Force brute</td><td><code>throttle:10,1</code> sur la connexion</td><td>Laravel</td></tr>
+        <tr><td>Accès interdit</td><td>middlewares <code>auth</code>, <code>customer</code>, <code>admin</code> ; <code>OrderPolicy</code></td><td>Laravel + projet</td></tr>
+        <tr><td>Prix trafiqué</td><td>panier sans prix, totaux recalculés côté serveur</td><td>projet</td></tr>
+        <tr><td>Double commande, stock négatif</td><td>jeton unique, transaction, <code>where stock &gt;= qty</code></td><td>projet</td></tr>
+        <tr><td>Formules dans les exports</td><td>cellules neutralisées (CSV), texte explicite (Excel)</td><td>projet</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="1.5">
+    <p class="kicker"><span class="num">8</span> Validation</p>
+    <h2>Deux façons de valider, un même résultat</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="vs-label laravel">Form Request · app/Http/Requests/ClientRequest.php</p>
+            <pre class="code" style="font-size:13.5px">public function authorize(): bool
+{
+    return $this-&gt;user()?-&gt;isAdmin() ?? false;
+}
+
+public function rules(): array
+{
+    return [
+        'name' =&gt; ['required', 'string', 'max:120'],
+        <span class="c">// … street, postal_code, city</span>
+        'type' =&gt; ['required',
+            Rule::in(array_keys(Client::TYPES))],
+        'special_discount' =&gt; ['required', 'integer',
+            'between:0,100'],
+    ];
+}</pre>
+        </div>
+        <div>
+            <p class="vs-label laravel">Dans le contrôleur · Admin/SupplierController.php</p>
+            <pre class="code" style="font-size:13.5px">$supplier = Supplier::create(
+    $request-&gt;validate($this-&gt;rules())
+);</pre>
+            <ul class="tight" style="margin-top:14px">
+                <li class="small">Échec → retour au formulaire, saisies conservées (<code>old()</code>), message sous le champ (<code>@error</code>).</li>
+                <li class="small">Messages en français (dossier <code>lang/</code>).</li>
+                <li class="small">Le HTML (<code>required</code>, <code>max</code>) aide l’utilisateur ; <strong>seul le serveur</strong> fait foi.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="2">
+    <p class="kicker"><span class="num">8</span> Droits d’accès</p>
+    <h2>Middleware pour les pages, policy pour les objets</h2>
+    <div class="body cols-2">
+        <div>
+            <p class="code-file">app/Http/Middleware/EnsureUserIsAdmin.php</p>
+            <pre class="code" style="font-size:13px">public function handle(Request $request, Closure $next): Response
+{
+    abort_unless($request-&gt;user()?-&gt;isAdmin(), 403,
+        'Accès réservé aux administrateurs.');
+
+    return $next($request);
+}</pre>
+            <p class="code-file" style="margin-top:10px">app/Policies/OrderPolicy.php</p>
+            <pre class="code" style="font-size:13.5px">public function view(User $user, Order $order): bool
+{
+    return $user-&gt;isAdmin()
+        || ($user-&gt;client_id !== null
+            &amp;&amp; $user-&gt;client_id === $order-&gt;client_id);
+}</pre>
+        </div>
+        <figure class="shot"><img src="img/captures/deck-forbidden-order.png" srcset="img/captures/deck-forbidden-order.png 2x" alt="Erreur 403 sur la commande d’un autre client"><figcaption>Khadija ouvre l’adresse de Com-000017 (commande de Sara) : 403.</figcaption></figure>
+    </div>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="1.5">
+    <p class="kicker"><span class="num">8</span> Blade</p>
+    <h2>Échappement et jeton CSRF</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">resources/views/components/add-to-cart.blade.php (extrait)</p>
+            <pre class="code" style="font-size:13.5px">&lt;form action="{{ route('cart.store') }}" method="post" …&gt;
+    @csrf
+    &lt;input type="hidden" name="product_id" value="{{ $product-&gt;id }}"&gt;</pre>
+            <p class="code-file" style="margin-top:10px">resources/views/orders/show.blade.php</p>
+            <pre class="code" style="font-size:14px">@can('cancel', $order)
+    &lt;form action="{{ route('orders.cancel', $order) }}" …&gt;
+        @csrf</pre>
+        </div>
+        <ul class="tight">
+            <li><code>{{ $x }}</code> : texte échappé (<code>&lt;</code> devient <code>&amp;lt;</code>).</li>
+            <li><code>@csrf</code> : champ caché avec le jeton de la session ; sans lui → <strong>419</strong> « session expirée ».</li>
+            <li><code>route('cart.store')</code> : l’adresse est générée depuis le <strong>nom</strong> de la route.</li>
+            <li><code>@can</code> : la vue pose la même question que le contrôleur à la policy.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="2.5">
+    <p class="kicker"><span class="num">8</span> Règle métier n°1</p>
+    <h2>OrderService : tout ou rien</h2>
+    <p class="code-file">app/Services/OrderService.php · placeOrder (extraits)</p>
+    <pre class="code" style="font-size:13.5px">return DB::transaction(function () use ($client, $cartItems, $paymentTerms, $checkoutToken) {
+    <span class="c">// 2. Read products again from the database (never trust the browser).</span>
+    $products = Product::whereIn('id', array_keys($cartItems))-&gt;lockForUpdate()-&gt;get()-&gt;keyBy('id');
+    <span class="c">// … for each line: unavailable product or quantity &gt; stock → error</span>
+    if ($errors !== []) {
+        throw new CheckoutException($errors);
+    }
+    <span class="c">// 3. Server-side totals with the client's CURRENT discount.</span>
+    $discountRate = $client-&gt;fresh()-&gt;special_discount;
+    $totals = PriceCalculator::totals($lines, $discountRate);
+    <span class="c">// 4. Save the order … 5. Save the lines and take the quantities out of stock.</span>
+    $updated = Product::whereKey($line['product_id'])
+        -&gt;where('stock', '&gt;=', $line['quantity'])
+        -&gt;decrement('stock', $line['quantity']);
+    if ($updated === 0) {
+        throw new CheckoutException(['Le stock a changé pendant la commande. Veuillez réessayer.']);
+    }</pre>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="1.5">
+    <p class="kicker"><span class="num">8</span> Règle métier n°2</p>
+    <h2>Un double clic ne crée qu’une commande</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Services/OrderService.php</p>
+            <pre class="code" style="font-size:13.5px"><span class="c">// 1. Same form submitted twice?
+//    Return the order created the first time.</span>
+$existing = Order::where('checkout_token', $checkoutToken)
+    -&gt;where('client_id', $client-&gt;id)
+    -&gt;first();
+if ($existing) {
+    return $existing;
+}
+<span class="c">// …</span>
+} catch (UniqueConstraintViolationException) {
+    <span class="c">// Two identical submits arrived at the same moment:
+    // the first one won.</span>
+    return Order::where('checkout_token', $checkoutToken)
+        -&gt;firstOrFail();
+}</pre>
+        </div>
+        <div class="cards">
+            <div class="card"><h3>1. Le formulaire</h3><p>reçoit un UUID neuf à chaque affichage.</p></div>
+            <div class="card"><h3>2. Le service</h3><p>renvoie la commande déjà créée avec ce jeton.</p></div>
+            <div class="card accent"><h3>3. La base</h3><p>index <strong>unique</strong> : deux envois simultanés ne peuvent pas passer tous les deux.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="1.5">
+    <p class="kicker"><span class="num">8</span> Règle métier n°3</p>
+    <h2>L’argent se calcule en centimes entiers</h2>
+    <div class="body cols-60">
+        <div>
+            <p class="code-file">app/Services/PriceCalculator.php</p>
+            <pre class="code" style="font-size:13.5px"><span class="c">/** "12.5" or "12.50" -&gt; 1250 (string parsing, no float). */</span>
+public static function toCents(string|int $amount): int
+{
+    $amount = trim((string) $amount);
+    [$units, $decimals] = array_pad(explode('.', $amount, 2), 2, '0');
+    $decimals = substr(str_pad($decimals, 2, '0'), 0, 2);
+
+    return ((int) $units) * 100 + (int) $decimals;
+}
+
+<span class="c">/** Discount in centimes, rounded half up. */</span>
+public static function discount(int $subtotalCents, int $rate): int
+{
+    return intdiv($subtotalCents * $rate + 50, 100);
+}</pre>
+        </div>
+        <div class="card amber">
+            <h3>Exemple de la démo</h3>
+            <p>3 × 12,50 = 3 750 centimes</p>
+            <p>remise 10 % : (3 750 × 10 + 50) ÷ 100 = <strong>375</strong></p>
+            <p>total : 3 750 − 375 = <strong>3 375 → 33,75 DH</strong></p>
+            <p class="small">En PHP, <code>0.1 + 0.2</code> vaut <code>0.30000000000000004</code>.</p>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="8" data-section="Sécurité et règles" data-min="1.5">
+    <p class="kicker"><span class="num">8</span> Erreurs</p>
+    <h2>Quand quelque chose se passe mal</h2>
+    <div class="body cols-2">
+        <table class="t" style="font-size:15.5px">
+            <thead><tr><th>Situation</th><th>Réponse</th></tr></thead>
+            <tbody>
+            <tr><td>Champ invalide</td><td>retour au formulaire + message (<code>ValidationException</code>)</td></tr>
+            <tr><td>Stock insuffisant, panier vide</td><td><code>CheckoutException</code> → panier + message</td></tr>
+            <tr><td>Statut impossible</td><td>message « Impossible de passer de… »</td></tr>
+            <tr><td>Pas connecté</td><td>redirection vers <code>/connexion</code></td></tr>
+            <tr><td>Pas le droit</td><td>page <strong>403</strong></td></tr>
+            <tr><td>Introuvable, masqué</td><td>page <strong>404</strong></td></tr>
+            <tr><td>Jeton expiré · trop d’essais</td><td>pages <strong>419</strong> · <strong>429</strong></td></tr>
+            <tr><td>Erreur imprévue</td><td>page <strong>500</strong> en français</td></tr>
+            </tbody>
+        </table>
+        <figure class="shot"><img src="img/captures/deck-stock-error.png" srcset="img/captures/deck-stock-error.png 2x" alt="Refus pour stock insuffisant"><figcaption>2 déjà au panier + 1 demandé &gt; 2 en stock : le serveur refuse.</figcaption></figure>
+    </div>
+</section>
+
+<!-- =====================================================================
+     PARTIE 9 · Tests, limites, améliorations (10 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="9" data-section="Tests et limites" data-min="2">
+    <p class="kicker"><span class="num">9</span> Tests automatisés</p>
+    <h2>64 tests, 446 vérifications, tous verts</h2>
+    <div class="body cols-60">
+        <table class="t" style="font-size:16px">
+            <thead><tr><th>Classe</th><th>Tests</th><th>Vérifie surtout</th></tr></thead>
+            <tbody>
+            <tr><td><code>Unit/PriceCalculatorTest</code></td><td>4</td><td>centimes, arrondi</td></tr>
+            <tr><td><code>AuthTest</code></td><td>10</td><td>inscription, mots de passe, connexion</td></tr>
+            <tr><td><code>CatalogTest</code></td><td>9</td><td>recherche, filtres, tri, 404</td></tr>
+            <tr><td><code>CheckoutTest</code></td><td>9</td><td>remise, prix figés, stock, double envoi</td></tr>
+            <tr><td><code>AuthorizationTest</code></td><td>6</td><td>droits, 403, redirections</td></tr>
+            <tr><td><code>AdminCrudTest</code></td><td>6</td><td>créer, archiver, supprimer</td></tr>
+            <tr><td><code>ExportTest</code> · <code>ExportFormatsTest</code></td><td>6 + 6</td><td>CSV, Excel, PDF, formules</td></tr>
+            <tr><td><code>ProductVisibilityAndImageTest</code></td><td>5</td><td>produits masqués, images</td></tr>
+            <tr><td><code>AjaxInteractionTest</code></td><td>3</td><td>réponses JSON</td></tr>
+            </tbody>
+        </table>
+        <div>
+            <pre class="code" style="font-size:15px">php artisan test
+
+  Tests:    64 passed (446 assertions)
+  Duration: 38.24s</pre>
+            <p class="small" style="margin-top:10px">Exécution réelle du 9 décembre 2026, sur une base SQLite en mémoire (<code>phpunit.xml</code>) : les tests ne touchent jamais <code>database.sqlite</code>.</p>
+        </div>
+    </div>
+</section>
+
+<section class="slide" data-part="9" data-section="Tests et limites" data-min="2">
+    <p class="kicker"><span class="num">9</span> Lire un test</p>
+    <h2>Le double envoi, vérifié automatiquement</h2>
+    <p class="code-file">tests/Feature/CheckoutTest.php</p>
+    <pre class="code" style="font-size:15px">public function test_repeated_submission_creates_only_one_order(): void
+{
+    $this-&gt;actingAs($this-&gt;customer);
+    $this-&gt;addToCart($this-&gt;ream, 1);
+
+    $token = (string) Str::uuid();
+    $first = $this-&gt;checkout('LIV', $token);
+    <span class="c">// The cart is now empty, but even with the same cart the same token returns the same order</span>
+    $this-&gt;addToCart($this-&gt;ream, 1);
+    $second = $this-&gt;checkout('LIV', $token);
+
+    $this-&gt;assertSame(1, Order::count());
+    $this-&gt;assertSame($first-&gt;headers-&gt;get('Location'), $second-&gt;headers-&gt;get('Location'));
+    $this-&gt;assertSame(9, $this-&gt;ream-&gt;fresh()-&gt;stock);
+}</pre>
+</section>
+
+<section class="slide" data-part="9" data-section="Tests et limites" data-min="3.5">
+    <p class="kicker"><span class="num">9</span> Honnêteté</p>
+    <h2>Ce que l’application ne fait pas</h2>
+    <div class="body cols-2">
+        <ul class="tight">
+            <li><strong>Pas de paiement en ligne</strong> : seulement « à la livraison » ou « à 30 jours ».</li>
+            <li><strong>Pas de « mot de passe oublié »</strong> ni de vérification de l’adresse e-mail.</li>
+            <li><strong>Aucun e-mail envoyé</strong> (confirmation, changement de statut).</li>
+            <li>Pas de <strong>frais de livraison</strong> ni de <strong>TVA</strong> dans les totaux.</li>
+            <li>Une commande validée ne se <strong>modifie</strong> pas ; le statut ne <strong>recule</strong> jamais.</li>
+        </ul>
+        <ul class="tight">
+            <li>Une seule <strong>image</strong> par produit, pas de variantes (couleur, taille).</li>
+            <li>Recherche par <code>LIKE</code> : pas de tolérance aux fautes de frappe.</li>
+            <li>Un seul niveau d’<strong>administrateur</strong>, pas d’historique des modifications.</li>
+            <li>Exports construits en mémoire : adapté à une petite boutique.</li>
+            <li>Le « chiffre d’affaires » compte aussi les commandes en attente.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="slide" data-part="9" data-section="Tests et limites" data-min="2.5">
+    <p class="kicker"><span class="num">9</span> Suite possible</p>
+    <h2>Des améliorations réalistes</h2>
+    <div class="cards cards-3">
+        <div class="card accent"><h3>Comptes</h3><p>Mot de passe oublié et vérification d’e-mail : Laravel fournit déjà les briques (« password broker », kits Breeze).</p></div>
+        <div class="card accent"><h3>Notifications</h3><p>E-mail de confirmation et de changement de statut (Mailables), envoyés en file d’attente.</p></div>
+        <div class="card accent"><h3>Paiement</h3><p>Ajouter un prestataire de paiement en ligne comme troisième condition.</p></div>
+        <div class="card"><h3>Production</h3><p>MySQL (où <code>lockForUpdate</code> prend tout son sens), HTTPS, <code>APP_DEBUG=false</code>, sauvegardes.</p></div>
+        <div class="card"><h3>Gestion</h3><p>Journal des modifications admin, rôles plus fins, TVA et frais de port.</p></div>
+        <div class="card"><h3>Qualité</h3><p>Tests dans un vrai navigateur (Laravel Dusk) et intégration continue qui relance les 64 tests à chaque modification.</p></div>
+    </div>
+</section>
+
+<!-- =====================================================================
+     PARTIE 10 · Récapitulatif et questions (14 min)
+     ===================================================================== -->
+
+<section class="slide lead-slide" data-part="10" data-section="Conclusion" data-min="2">
+    <p class="kicker"><span class="num">10</span> Récapitulatif</p>
+    <h2>Ce qu’il faut retenir</h2>
+    <div class="cards cards-2">
+        <div class="card"><h3>Laravel</h3><p>Routes, Eloquent, Blade, validation, authentification, migrations et tests : la structure et la sécurité de base sont fournies.</p></div>
+        <div class="card"><h3>Le trajet</h3><p>Route → middleware → contrôleur → service / modèle → base → vue Blade, pour chaque écran.</p></div>
+        <div class="card accent"><h3>Les règles métier</h3><p>Prix relus et figés, centimes entiers, transaction, stock jamais négatif, une seule commande par jeton, archivage.</p></div>
+        <div class="card green"><h3>La preuve</h3><p>64 tests automatisés et une démonstration complète des parcours client et administrateur.</p></div>
+    </div>
+</section>
+
+<section class="slide title" data-part="10" data-section="Conclusion" data-min="12">
+    <p class="kicker"><span class="num">10</span> Merci</p>
+    <h1>Merci pour votre attention</h1>
+    <p class="questions-line">Questions ?</p>
+    <div class="badge-row">
+        <span class="pill">github.com/nig-lnig/lara-shop</span><span class="pill">php artisan test</span>
+    </div>
+    <img class="hero-img" src="img/hero-lara-shop.svg" alt="">
+</section>
+
+<!-- =====================================================================
+     ANNEXE · Plan B (0 min prévue) : captures réelles si la démo échoue
+     ===================================================================== -->
+
+<section class="slide" data-section="Plan B · client" data-min="0">
+    <p class="kicker"><span class="num">B</span> Plan B · parcours client</p>
+    <h2 class="h2-compact">Si l’application ne répond pas : captures réelles</h2>
+    <div class="gallery">
+        <figure><a href="img/captures/search.png" target="_blank" rel="noopener"><img src="img/captures/search.png" srcset="img/captures/search.png 2x" alt=""></a><figcaption>1. Recherche « cahier » : 2 produits</figcaption></figure>
+        <figure><a href="img/captures/stock-error.png" target="_blank" rel="noopener"><img src="img/captures/deck-stock-error.png" srcset="img/captures/deck-stock-error.png 2x" alt=""></a><figcaption>2. Pr-000015 : stock insuffisant</figcaption></figure>
+        <figure><a href="img/captures/cart-discount.png" target="_blank" rel="noopener"><img src="img/captures/deck-cart-discount.png" srcset="img/captures/deck-cart-discount.png 2x" alt=""></a><figcaption>3–4. Connecté : remise 10 %, 33,75 DH</figcaption></figure>
+        <figure><a href="img/captures/checkout-error.png" target="_blank" rel="noopener"><img src="img/captures/deck-checkout-error.png" srcset="img/captures/deck-checkout-error.png 2x" alt=""></a><figcaption>5. Condition de paiement manquante</figcaption></figure>
+        <figure><a href="img/captures/confirmation.png" target="_blank" rel="noopener"><img src="img/captures/confirmation.png" srcset="img/captures/confirmation.png 2x" alt=""></a><figcaption>5. Com-000018 confirmée, à 30 jours</figcaption></figure>
+        <figure><a href="img/captures/order-cancelled.png" target="_blank" rel="noopener"><img src="img/captures/order-cancelled.png" srcset="img/captures/order-cancelled.png 2x" alt=""></a><figcaption>6. Com-000018 annulée par le client</figcaption></figure>
+    </div>
+    <p class="gallery-hint">Cliquer sur une capture l’ouvre en grand dans un nouvel onglet.</p>
+</section>
+
+<section class="slide" data-section="Plan B · client" data-min="0">
+    <p class="kicker"><span class="num">B</span> Plan B · espace client</p>
+    <h2 class="h2-compact">Suivi, documents et droits</h2>
+    <div class="gallery">
+        <figure><a href="img/captures/orders-history.png" target="_blank" rel="noopener"><img src="img/captures/orders-history.png" srcset="img/captures/orders-history.png 2x" alt=""></a><figcaption>Historique « Mes commandes »</figcaption></figure>
+        <figure><a href="img/captures/tracking.png" target="_blank" rel="noopener"><img src="img/captures/deck-tracking.png" srcset="img/captures/deck-tracking.png 2x" alt=""></a><figcaption>Suivi : Com-000002 expédiée</figcaption></figure>
+        <figure><a href="img/demo-pdf-commande-Com-000001.png" target="_blank" rel="noopener"><img src="img/demo-pdf-commande-Com-000001.png" alt=""></a><figcaption>PDF d’une commande (dompdf)</figcaption></figure>
+        <figure><a href="img/captures/my-data.png" target="_blank" rel="noopener"><img src="img/captures/deck-my-data.png" srcset="img/captures/deck-my-data.png 2x" alt=""></a><figcaption>7. « Mes données »</figcaption></figure>
+        <figure><a href="img/demo-xlsx-commandes.png" target="_blank" rel="noopener"><img src="img/demo-xlsx-commandes.png" alt=""></a><figcaption>7. Mes commandes ouvertes dans Excel</figcaption></figure>
+        <figure><a href="img/captures/forbidden-admin.png" target="_blank" rel="noopener"><img src="img/captures/deck-forbidden-admin.png" srcset="img/captures/deck-forbidden-admin.png 2x" alt=""></a><figcaption>7. Client sur /admin : 403</figcaption></figure>
+    </div>
+    <p class="gallery-hint">Cliquer sur une capture l’ouvre en grand dans un nouvel onglet.</p>
+</section>
+
+<section class="slide" data-section="Plan B · administrateur" data-min="0">
+    <p class="kicker"><span class="num">B</span> Plan B · administrateur</p>
+    <h2 class="h2-compact">Le parcours admin en captures</h2>
+    <div class="gallery">
+        <figure><a href="img/captures/admin-dashboard.png" target="_blank" rel="noopener"><img src="img/captures/deck-admin-dashboard.png" srcset="img/captures/deck-admin-dashboard.png 2x" alt=""></a><figcaption>1. Tableau de bord</figcaption></figure>
+        <figure><a href="img/captures/admin-order-shipped.png" target="_blank" rel="noopener"><img src="img/captures/admin-order-shipped.png" srcset="img/captures/admin-order-shipped.png 2x" alt=""></a><figcaption>2. Com-000017 passée à « Expédiée »</figcaption></figure>
+        <figure><a href="img/captures/admin-product-invalid.png" target="_blank" rel="noopener"><img src="img/captures/deck-product-form.png" srcset="img/captures/deck-product-form.png 2x" alt=""></a><figcaption>3. Prix « abc » refusé</figcaption></figure>
+        <figure><a href="img/captures/admin-archived.png" target="_blank" rel="noopener"><img src="img/captures/admin-archived.png" srcset="img/captures/admin-archived.png 2x" alt=""></a><figcaption>4. Pr-000001 archivé (puis restauré)</figcaption></figure>
+        <figure><a href="img/captures/admin-discount-error.png" target="_blank" rel="noopener"><img src="img/captures/admin-discount-error.png" srcset="img/captures/admin-discount-error.png 2x" alt=""></a><figcaption>5. Remise 150 refusée par le serveur</figcaption></figure>
+        <figure><a href="img/captures/admin-low-stock.png" target="_blank" rel="noopener"><img src="img/captures/admin-low-stock.png" srcset="img/captures/admin-low-stock.png 2x" alt=""></a><figcaption>6. Filtre « Stock faible »</figcaption></figure>
+    </div>
+    <p class="gallery-hint">Cliquer sur une capture l’ouvre en grand dans un nouvel onglet.</p>
+</section>
+
+<section class="slide" data-section="Plan B · commandes utiles" data-min="0">
+    <p class="kicker"><span class="num">B</span> Aide-mémoire</p>
+    <h2>Commandes à avoir sous la main</h2>
+    <div class="body cols-2">
+        <pre class="code" style="font-size:16px">composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+<span class="c"># http://127.0.0.1:8000</span></pre>
+        <div>
+            <pre class="code" style="font-size:16px"><span class="c"># remettre les données de démo
+# (EFFACE tout le contenu de la base)</span>
+php artisan migrate:fresh --seed
+
+php artisan route:list
+php artisan test</pre>
+            <p class="small" style="margin-top:12px">Comptes (mot de passe <code>password</code>) : <code>admin@larashop.test</code>, <code>client@larashop.test</code>, <code>youssef@larashop.test</code>, <code>sara@larashop.test</code>.</p>
+        </div>
+    </div>
+</section>
+
+</div>
+</div>
+
+<div class="progress" aria-hidden="true"></div>
+<nav class="controls" aria-label="Navigation du diaporama">
+    <span class="section-label" data-section-label></span>
+    <div class="pager">
+        <button type="button" class="icon" data-prev aria-label="Diapositive précédente" title="Précédente (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="counter" data-counter title="Aller à une diapositive : cliquer, ou taper son numéro puis Entrée" aria-live="polite"></button>
+        <input class="goto" type="number" min="1" inputmode="numeric" aria-label="Numéro de la diapositive" hidden>
+        <button type="button" class="icon" data-next aria-label="Diapositive suivante" title="Suivante (→ ou Espace)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+        <button type="button" class="tool" data-script title="Ouvre script.html dans une fenêtre séparée (P)">Script</button>
+        <button type="button" class="tool icon" data-fullscreen aria-label="Plein écran" title="Plein écran (F)"><svg class="enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+    </div>
+</nav>
+</body>
+</html>

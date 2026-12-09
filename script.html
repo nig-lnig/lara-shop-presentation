@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lara-Shop · script du présentateur</title>
+<style>
+:root {
+    --ink: #14213d; --ink-2: #3a4560; --muted: #5e6880; --line: #e3dfd6; --paper: #fbfaf7; --paper-2: #f3f0e9;
+    --cobalt: #1f4fd1; --cobalt-soft: #eaf0fd; --green: #1b7a4b; --green-soft: #e7f4ec; --red: #b42318; --red-soft: #fdecea;
+    --amber: #8f5400; --amber-soft: #fcf1de; --code-bg: #0f1a33;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+body { margin: 0; font: 17px/1.6 var(--font); color: var(--ink); background: #eef0f4; }
+code, kbd { font-family: var(--mono); font-size: .88em; background: var(--paper-2); padding: .05em .35em; border-radius: 4px; font-variant-ligatures: none; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; background: #fff; }
+
+/* ---- Top bar ---------------------------------------------------------------- */
+.bar { position: sticky; top: 0; z-index: 10; background: #121829; color: #dfe5f2; display: flex; align-items: center; gap: 14px; padding: 10px 18px; flex-wrap: wrap; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.bar .brand { font-weight: 800; color: #fff; margin-right: 6px; white-space: nowrap; }
+.bar .now { flex: 1; min-width: 220px; font-size: 15px; line-height: 1.35; }
+.bar .now b { color: #fff; font-size: 16px; }
+.bar .now small { display: block; color: #9aa6c2; }
+.clock { font: 700 26px/1 var(--mono); color: #fff; font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+.pace { display: inline-block; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: 14px; background: #283152; color: #cfd8ee; white-space: nowrap; }
+.pace.ok { background: var(--green-soft); color: var(--green); }
+.pace.late { background: var(--red-soft); color: var(--red); }
+.pace.early { background: var(--amber-soft); color: var(--amber); }
+.bar button, .bar label { font: 600 14px/1 var(--font); height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #2c3550; background: #1d2540; color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color 150ms ease, transform 160ms cubic-bezier(.23,1,.32,1); }
+.bar button:hover, .bar label:hover { background: #283152; }
+.bar button:active { transform: scale(0.97); }
+.bar button[aria-pressed="true"] { background: var(--cobalt); border-color: var(--cobalt); }
+.bar input { accent-color: var(--cobalt); }
+.link-state { font-size: 13px; color: #9aa6c2; white-space: nowrap; }
+.link-state.on { color: #7ee2a8; }
+.link-state::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+.print { font: 600 14px/1 var(--font); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); cursor: pointer; transition: transform 160ms cubic-bezier(.23,1,.32,1); }
+.print:active { transform: scale(0.97); }
+@media (max-width: 1360px) { .bar .brand { display: none; } .bar { gap: 10px; } }
+
+/* ---- Page ------------------------------------------------------------------- */
+main { max-width: 980px; margin: 0 auto; padding: 26px 18px 80px; }
+.intro, .s { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px 28px; margin-bottom: 22px; box-shadow: 0 6px 20px rgba(20,33,61,.06); }
+.intro h1 { margin: 0 0 4px; font-size: 30px; line-height: 1.2; }
+.intro .sub { color: var(--muted); margin: 0 0 14px; }
+.intro h2 { font-size: 18px; margin: 18px 0 6px; }
+.intro ul { margin: 6px 0; padding-left: 22px; }
+.plan { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+.plan th, .plan td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.plan th { background: var(--paper-2); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+.plan td:last-child, .plan th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plan a { color: var(--cobalt); text-decoration: none; }
+
+.part { margin: 34px 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cobalt); }
+.s { scroll-margin-top: 86px; border-left: 6px solid var(--line); transition: border-color 200ms ease, box-shadow 200ms ease; }
+.s.current { border-left-color: var(--cobalt); box-shadow: 0 0 0 3px var(--cobalt-soft), 0 10px 28px rgba(20,33,61,.12); }
+.s > header { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 10px; cursor: pointer; }
+.s .n { flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--ink); color: #fff; font: 800 20px/46px var(--font); text-align: center; }
+.s.current .n { background: var(--cobalt); }
+.s .head { flex: 1; min-width: 0; }
+.s .meta { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.s h2 { margin: 2px 0 0; font-size: 23px; line-height: 1.25; }
+.s .time { flex: none; text-align: right; font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.s .time b { display: inline-block; background: var(--cobalt-soft); color: var(--cobalt); border-radius: 999px; padding: 2px 10px; font-size: 14px; }
+.s.demo .n { background: var(--green); }
+.s.annex .n { background: var(--muted); }
+
+.s h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.say h3 { color: var(--cobalt); }
+.say { border-left: 3px solid var(--cobalt-soft); padding-left: 14px; }
+.say p { margin: 0 0 10px; font-size: 18px; line-height: 1.65; }
+.say p.q { color: var(--ink); }
+.cue { display: inline-block; font-size: 13px; font-weight: 700; color: var(--amber); background: var(--amber-soft); border-radius: 6px; padding: 0 7px; margin: 0 2px; line-height: 1.6; font-style: normal; vertical-align: 1px; }
+.code h3 { color: var(--ink-2); }
+.code table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.code th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--paper-2); padding: 6px 10px; }
+.code td { vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.code td:first-child { width: 38%; }
+.code td:first-child code { display: block; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; background: var(--code-bg); color: #e6ebf5; padding: 6px 9px; border-radius: 7px; font-size: 13px; line-height: 1.45; }
+.code td:last-child { color: var(--ink-2); }
+.code .arrow { white-space: nowrap; }
+.code .file { margin: 2px 0 6px; font: 13px var(--mono); color: var(--muted); }
+.key { margin: 14px 0 4px; padding: 10px 14px; background: var(--cobalt-soft); border-radius: 10px; font-size: 17px; font-weight: 600; line-height: 1.5; color: var(--ink); }
+.key b { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cobalt); margin-bottom: 2px; }
+.how h3 { color: var(--cobalt); }
+.how ul { margin: 0; padding-left: 20px; }
+.how li { margin: 4px 0; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.how li b { color: var(--ink); }
+.qa h3 { color: var(--green); }
+.qa dl { margin: 0; }
+.qa dt { font-weight: 700; margin-top: 6px; }
+.qa dd { margin: 2px 0 6px 0; color: var(--ink-2); }
+.watch { background: var(--amber-soft); color: var(--amber); border-radius: 10px; padding: 8px 12px; font-size: 15px; margin: 12px 0 0; }
+.watch b { color: var(--amber); }
+.next { margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--ink-2); font-size: 16px; }
+.next b { color: var(--ink); }
+.steps { margin: 6px 0 0; padding-left: 0; list-style: none; counter-reset: st; }
+.steps li { counter-increment: st; position: relative; padding: 8px 10px 8px 46px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--paper); }
+.steps li::before { content: counter(st); position: absolute; left: 10px; top: 8px; width: 26px; height: 26px; border-radius: 7px; background: var(--green); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+.steps .do { font-weight: 700; }
+.steps .see { display: block; color: var(--ink-2); }
+.steps .tell { display: block; font-size: 17px; margin-top: 4px; }
+.steps .tell::before { content: "À dire : "; font-weight: 700; color: var(--cobalt); }
+
+@media (max-width: 720px) {
+    .s, .intro { padding: 16px; }
+    .code td:first-child { width: auto; }
+    .code table, .code tbody, .code tr, .code td { display: block; }
+    .code thead { display: none; }
+}
+@media print {
+    @page { size: A4; margin: 14mm 13mm; }
+    body { background: #fff; font-size: 11.5pt; }
+    .bar { display: none; }
+    .key { border: 1px solid #b9c8f2; }
+    main { max-width: none; padding: 0; }
+    .intro, .s { box-shadow: none; border: 1px solid #ccc; border-left-width: 4px; break-inside: auto; padding: 12px 16px; margin-bottom: 10px; }
+    .s > header { break-after: avoid; }
+    .s.current { box-shadow: none; }
+    .say p { font-size: 12pt; }
+    .code td:first-child code { background: #f1f1f1; color: #111; border: 1px solid #ddd; }
+    tr, .steps li, .qa dd { break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+
+<div class="bar" role="toolbar" aria-label="Contrôles du script">
+    <span class="brand">Lara-Shop · script</span>
+    <span class="now" aria-live="polite"><b data-now-title>Diapositive 1</b><small data-now-meta>—</small></span>
+    <span class="pace" data-pace>Chrono arrêté</span>
+    <span class="clock" data-clock>00:00</span>
+    <button type="button" data-timer aria-pressed="false" title="Touche T">Démarrer</button>
+    <button type="button" data-reset title="Remettre le chronomètre à zéro">Remise à zéro</button>
+    <button type="button" data-prev title="← : diapositive précédente">←</button>
+    <button type="button" data-next title="→ : diapositive suivante">→</button>
+    <label title="Faire défiler le script avec le diaporama"><input type="checkbox" data-follow checked> Suivre</label>
+    <span class="link-state" data-link>diaporama non relié</span>
+</div>
+
+<main>
+
+<section class="intro" id="intro">
+    <h1>Script du présentateur</h1>
+    <p class="sub">Lara-Shop · présentation de 2 heures, un seul présentateur · 55 diapositives (51 + 4 annexes « Plan B »).</p>
+
+    <h2>Comment l’utiliser</h2>
+    <ul>
+        <li>Sur le projecteur : <code>index.html</code> en plein écran (touche <kbd>F</kbd>). Ce script ne s’affiche <strong>jamais</strong> au public.</li>
+        <li>Dans le diaporama, la touche <kbd>P</kbd> (ou le bouton « Script ») ouvre ce fichier dans une fenêtre séparée, à placer sur <strong>votre</strong> écran (écran étendu, pas dupliqué). Le script suit alors la diapositive affichée et met en évidence le bon passage.</li>
+        <li>Les touches <kbd>←</kbd> <kbd>→</kbd> de cette fenêtre font aussi avancer le diaporama. <kbd>T</kbd> démarre ou met en pause le chronomètre, ici ou dans le diaporama. Cliquer sur l’en-tête d’une fiche affiche cette diapositive au projecteur.</li>
+        <li>Dans le diaporama, taper un numéro puis <kbd>Entrée</kbd> (par exemple <kbd>4</kbd> <kbd>2</kbd> <kbd>Entrée</kbd>) va directement à cette diapositive ; un clic sur le compteur « n / 55 » fait la même chose.</li>
+        <li>En plein écran (<kbd>F</kbd>), la diapositive occupe tout l’écran : la petite barre de navigation n’apparaît que si la souris bouge, sans le bouton « Script ».</li>
+        <li>L’étiquette à côté du chronomètre compare le temps écoulé à l’heure prévue pour la diapositive en cours : « dans les temps », « x min d’avance » ou « x min de retard ».</li>
+        <li>Version papier (A4) du script complet : <button type="button" class="print" onclick="window.print()">Imprimer le script</button></li>
+    </ul>
+
+    <h2>Comment lire chaque fiche</h2>
+    <ul>
+        <li><strong>L’idée à faire passer</strong> (encadré bleu, en haut) : la phrase que le jury doit retenir. Si je perds le fil, je dis cette phrase et je continue.</li>
+        <li><strong>À dire</strong> : le texte à prononcer, adressé au public. Les repères <span class="cue">ainsi</span> sont des gestes (montrer, pointer, basculer) et ne se lisent pas.</li>
+        <li><strong>Le code expliqué</strong> : chaque ligne importante du code affiché, ce qu’elle veut dire techniquement, et ce qu’elle change dans l’application. C’est pour comprendre et pour répondre aux questions : je n’ai pas à tout lire à voix haute.</li>
+        <li><strong>Comment l’expliquer</strong> : une image simple pour un public non spécialiste, ce qu’il faut montrer à l’écran, et le piège à éviter ou le rythme à tenir.</li>
+        <li><strong>Si on me demande</strong> : les questions probables sur cette diapositive, avec une réponse courte et vérifiée.</li>
+        <li><strong>Transition</strong> : la phrase qui amène la diapositive suivante.</li>
+    </ul>
+
+    <h2>La méthode pour expliquer du code</h2>
+    <ol>
+        <li><strong>Ce qu’on voit</strong> : partir de l’écran ou de la capture (« quand je clique sur Confirmer… »).</li>
+        <li><strong>La ligne qui le fait</strong> : pointer une seule ligne, et la lire comme une phrase en français, pas symbole par symbole.</li>
+        <li><strong>Ce qui se passerait sans elle</strong> : « sans cette ligne, un client pourrait… ». C’est ce qui montre que vous comprenez, pas seulement que vous récitez.</li>
+    </ol>
+    <p>Jamais plus de deux ou trois lignes de code par diapositive à voix haute : le tableau « Le code expliqué » sert à comprendre et à répondre aux questions, pas à tout lire.</p>
+
+    <h2>Comment répéter</h2>
+    <ol>
+        <li><strong>Lecture</strong> : lire chaque fiche à voix haute, diaporama ouvert à côté, sans chronomètre. Repérer les mots difficiles.</li>
+        <li><strong>Les idées seules</strong> : ne lire que les encadrés bleus, puis réexpliquer chaque diapositive avec ses propres mots. C’est ce passage qui évite de réciter par cœur.</li>
+        <li><strong>Avec le temps</strong> : une partie à la fois, chronomètre lancé (<kbd>T</kbd>), en regardant l’étiquette « dans les temps / en retard ».</li>
+        <li><strong>Les démonstrations</strong> : les refaire deux fois sur une base remise à zéro (<code>php artisan migrate:fresh --seed</code>), avec la fiche <code>docs/demo-deroule.md</code>.</li>
+        <li><strong>La générale</strong> : les 2 heures d’une traite, en plein écran, script sur l’autre écran. Ensuite, s’entraîner sur <code>docs/questions-probables.md</code>.</li>
+    </ol>
+
+    <h2>Règles de temps</h2>
+    <ul>
+        <li>Total prévu : 120 minutes, dont 19 de démonstration et 12 de questions.</li>
+        <li>En retard ? On raccourcit d’abord la partie 9 (améliorations, diapositive 49), jamais les démonstrations.</li>
+        <li>Si l’application ne répond pas pendant une démonstration : touche <kbd>Fin</kbd>, puis <kbd>←</kbd>, pour les diapositives Plan B (52 à 54).</li>
+    </ul>
+
+    <h2>Plan et horaires</h2>
+    <table class="plan" data-plan>
+        <thead><tr><th>Partie</th><th>Diapositives</th><th>Horaire</th></tr></thead>
+        <tbody></tbody>
+    </table>
+</section>
+
+<p class="part">Partie 1 · Le problème et ses utilisateurs — 6 min</p>
+
+<article class="s" id="s1" data-slide="1" data-min="1" data-part-name="Partie 1 · Le problème">
+    <header><span class="n">1</span><div class="head"><p class="meta">Partie 1 · Le problème · titre</p><h2>Lara-Shop</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Une vraie boutique Laravel : je vais la montrer, l’expliquer, et dire honnêtement ses limites.</p>
+    <section class="say"><h3>À dire</h3>
+        <p><span class="cue">démarrer le chrono : T</span> Bonjour à toutes et à tous. Je vais vous présenter Lara-Shop, une boutique en ligne de papeterie et de fournitures de bureau, que j’ai développée avec le framework Laravel dans le cadre du module « Développement Web – Langage PHP ».</p>
+        <p>Pendant ces deux heures, je vais faire trois choses : vous montrer ce que l’application fait vraiment, vous expliquer comment le code fonctionne de l’intérieur, et être honnête sur ce qu’elle ne fait pas encore. Il y aura deux démonstrations en direct au milieu de la présentation, et un temps de questions à la fin.</p>
+        <p>Les versions affichées en bas, Laravel 12.73, PHP 8.2 et SQLite, sont celles que j’ai réellement vérifiées sur la machine de test.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Ton</b> Posé, en regardant le jury et pas l’écran. Les trois promesses (montrer, expliquer, être honnête) se disent en comptant sur les doigts.</li><li><b>Rythme</b> Une petite pause après « deux heures » : c’est le moment où le jury décide s’il vous écoute.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Avant de parler de code, partons du besoin : qui veut cette boutique, et pour quoi faire ? »</p>
+</article>
+
+<article class="s" id="s2" data-slide="2" data-min="2" data-part-name="Partie 1 · Le problème">
+    <header><span class="n">2</span><div class="head"><p class="meta">Partie 1 · Le problème</p><h2>Une papeterie veut vendre en ligne</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Ce n’est pas un site vitrine : c’est une application de gestion avec trois règles fortes, la remise par client, LIV ou T30, et un stock juste.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le point de départ, c’est une papeterie qui veut vendre en ligne. Mais attention, ce n’est pas un simple site vitrine : c’est une petite application de gestion, avec de vraies règles.</p>
+        <p>D’abord, les clients sont très différents : des particuliers, mais aussi des écoles, des communes, des associations ou des professions libérales. Chaque client peut avoir une remise spéciale, entre 0 et 100 %, fixée par la boutique.</p>
+        <p>Ensuite, il n’y a pas de paiement par carte : le client choisit entre deux conditions de paiement, payer à la livraison, qu’on note LIV, ou payer à 30 jours, qu’on note T30.</p>
+        <p>Enfin, la boutique doit suivre son stock, garder l’historique de toutes les commandes et pouvoir exporter ses données.</p>
+        <p><span class="cue">montrer la capture</span> Ici, vous voyez la page d’accueil réelle : le bandeau, puis le catalogue avec ses filtres. Et le modèle de données ne sort pas de nulle part : il vient du sujet du cours, avec cinq entités, Client, Commande, Fournisseur, Produit et Ligne de commande.</p>
+        <p>Retenez ces trois règles, la remise par client, les deux conditions de paiement et le stock juste : elles vont toutes réapparaître dans le code.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « C’est le logiciel de caisse et de stock d’une papeterie, mais en ligne. »</li><li><b>Montrer</b> La capture d’accueil, puis compter les trois règles sur les doigts.</li><li><b>Attention</b> Annoncer que ces trois règles reviendront dans le code : c’est le fil rouge de toute la présentation.</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Pourquoi pas de paiement en ligne ?</dt><dd>Le sujet impose deux conditions, LIV et T30. Le paiement en ligne est une amélioration possible (diapositive 49), pas un oubli.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Qui utilise cette boutique ? Il y a trois profils, avec trois niveaux d’accès. »</p>
+</article>
+
+<article class="s" id="s3" data-slide="3" data-min="2" data-part-name="Partie 1 · Le problème">
+    <header><span class="n">3</span><div class="head"><p class="meta">Partie 1 · Les utilisateurs</p><h2>Trois profils, trois niveaux d’accès</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Trois profils, et un compte de connexion (<code>users</code>) n’est pas une fiche client (<code>clients</code>).</p>
+    <section class="say"><h3>À dire</h3>
+        <p>L’application connaît trois profils.</p>
+        <p><span class="cue">carte de gauche</span> Le visiteur n’est pas connecté. Il peut parcourir le catalogue, chercher, filtrer et même remplir un panier. Mais pour commander, il doit se connecter.</p>
+        <p><span class="cue">carte du milieu</span> Le client est connecté avec le rôle <em>customer</em>. Il commande, suit ses commandes, peut en annuler une tant qu’elle est en attente, gère ses favoris et son profil, et télécharge ses données.</p>
+        <p><span class="cue">carte de droite</span> L’administrateur, lui, a le rôle <em>admin</em>. Il gère les clients, les fournisseurs et les produits, fait avancer le statut des commandes, et dispose d’un tableau de bord et des exports.</p>
+        <p>Un point important pour la suite : un compte de connexion et une fiche client sont deux choses séparées. La fiche client, dans la table <code>clients</code>, vient du sujet : nom, adresse, type, remise. Le compte, dans la table <code>users</code>, sert seulement à se connecter. Un client connecté a les deux, reliés par une colonne <code>client_id</code>. L’administrateur, lui, n’a qu’un compte, sans fiche client.</p>
+        <p>Comme indiqué en bas, ces rôles sont définis dans le modèle <code>User</code>, et les adresses du site sont rangées en groupes selon ces profils. On le verra en partie 4.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « La fiche client, c’est le dossier de la boutique ; le compte, c’est la clé pour entrer. Un client créé par l’administrateur a un dossier sans clé ; l’administrateur a une clé sans dossier. »</li><li><b>Montrer</b> Les trois cartes de gauche à droite, du moins de droits au plus de droits.</li><li><b>Attention</b> Bien poser la séparation compte / fiche : elle revient aux diapositives 16 et 26.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <table><thead><tr><th>Élément</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>User::ROLE_ADMIN
+User::ROLE_CUSTOMER</code></td><td>Deux constantes de la classe <code>User</code> qui contiennent les valeurs possibles de la colonne <code>role</code> (« admin », « customer »).</td><td>Le code compare toujours à ces constantes, jamais à une chaîne tapée à la main : pas de faute de frappe possible sur un rôle.</td></tr>
+            <tr><td><code>users.client_id</code></td><td>Clé étrangère du compte vers sa fiche client ; vide (<code>null</code>) pour l’administrateur.</td><td>C’est elle qui limite un client à <em>ses</em> commandes et à <em>ses</em> données partout dans l’application.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Voici comment la présentation est organisée. »</p>
+</article>
+
+<article class="s" id="s4" data-slide="4" data-min="1" data-part-name="Partie 1 · Le problème">
+    <header><span class="n">4</span><div class="head"><p class="meta">Partie 1 · Plan</p><h2>Dix parties</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le plan : comprendre, voir en direct, puis regarder le code qui a produit l’écran.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>La présentation suit dix parties. Après le problème, je présente Laravel, puis ce qu’il faudrait écrire soi-même en PHP natif pour faire la même chose. Ensuite l’architecture, le trajet d’une requête et la base de données.</p>
+        <p>Les parties 6 et 7 sont le cœur : le côté client puis le côté administrateur, chacune terminée par une démonstration en direct. J’ai volontairement mis les démonstrations au milieu : vous voyez l’écran, puis je vous montre le code qui l’a produit.</p>
+        <p>Viennent ensuite la sécurité et les règles métier, puis les tests et les limites, et enfin un récapitulatif et vos questions.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Pointer les parties 6 et 7 : ce sont les deux démonstrations.</li><li><b>Rythme</b> Une minute seulement : on ne détaille pas chaque partie, on donne la logique.</li></ul></section>
+    <p class="watch"><b>Pour moi :</b> 12 minutes sont réservées aux questions. En cas de retard, je raccourcis la diapositive 49, jamais les démonstrations.</p>
+    <p class="next"><b>Transition →</b> « Commençons par le vocabulaire : qu’est-ce qu’un framework ? »</p>
+</article>
+
+<p class="part">Partie 2 · Laravel — 8 min</p>
+
+<article class="s" id="s5" data-slide="5" data-min="2" data-part-name="Partie 2 · Laravel">
+    <header><span class="n">5</span><div class="head"><p class="meta">Partie 2 · Vocabulaire</p><h2>Qu’est-ce qu’un framework ?</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Avec une bibliothèque, c’est moi qui appelle le code ; avec un framework, c’est lui qui appelle mon code.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Un framework, en français « cadre de travail », c’est un ensemble de code déjà écrit et déjà testé, accompagné de conventions : où ranger chaque fichier, comment nommer les choses.</p>
+        <p>L’intérêt : je n’écris que ce qui est propre à ma boutique. Les problèmes que toutes les applications web ont, comme les adresses, l’accès à la base de données, les sessions ou la sécurité, le framework les règle pour moi.</p>
+        <p><span class="cue">les deux cartes</span> Il ne faut pas le confondre avec une bibliothèque. Une bibliothèque, c’est moi qui l’appelle quand j’en ai besoin : par exemple, j’appelle dompdf quand je veux fabriquer un PDF. Avec un framework, c’est l’inverse : c’est lui qui reçoit la requête du navigateur et qui appelle mon code au bon moment. On appelle ça l’inversion du contrôle.</p>
+        <p>En échange, je respecte ses règles. Et c’est un vrai avantage en équipe : un développeur Laravel qui ouvre ce projet sait tout de suite où chercher, parce que tous les projets Laravel sont rangés de la même façon.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Une bibliothèque, c’est une boîte à outils : je prends le marteau quand j’en ai besoin. Un framework, c’est une maison déjà construite, avec l’électricité et la plomberie : j’aménage les pièces, mais c’est la maison qui décide où passent les câbles. »</li><li><b>Attention</b> Dire le mot « inversion du contrôle » une seule fois, puis donner tout de suite l’exemple concret : je déclare une route, Laravel appelle mon contrôleur.</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Un exemple concret d’inversion du contrôle ?</dt><dd>Je n’écris jamais « lire l’URL puis choisir quoi faire ». Je déclare une route, et c’est Laravel qui, à chaque requête, appelle la bonne méthode de mon contrôleur.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Concrètement, que fournit Laravel ? »</p>
+</article>
+
+<article class="s" id="s6" data-slide="6" data-min="2" data-part-name="Partie 2 · Laravel">
+    <header><span class="n">6</span><div class="head"><p class="meta">Partie 2 · Laravel</p><h2>Ce que Laravel fournit</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Six briques Laravel, et chacune réapparaîtra dans le vrai code de Lara-Shop.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Laravel est un framework PHP libre, créé en 2011. Voici les six briques que j’utilise, et vous allez revoir chacune d’elles dans le vrai code de Lara-Shop.</p>
+        <p>Le <strong>routage</strong> : une adresse et un verbe HTTP, GET ou POST par exemple, mènent à une méthode de contrôleur.</p>
+        <p><strong>Eloquent</strong>, l’ORM. ORM veut dire « correspondance objet-relationnel » : chaque table devient une classe PHP, chaque ligne un objet, et les relations entre tables deviennent des méthodes. Au lieu d’écrire du SQL, j’écris par exemple <code>Product::where(...)</code>.</p>
+        <p><strong>Blade</strong>, le moteur de gabarits : des pages HTML où tout ce que j’affiche est échappé automatiquement, ce qui protège contre l’injection de scripts.</p>
+        <p>La <strong>validation</strong> : je déclare des règles, « obligatoire », « e-mail », et Laravel produit les messages d’erreur.</p>
+        <p>L’<strong>authentification</strong> : les sessions, les mots de passe hachés, et deux mécanismes de contrôle d’accès, les middlewares et les policies.</p>
+        <p>Et enfin les <strong>migrations</strong>, qui décrivent le schéma de la base en PHP, <strong>Artisan</strong>, la ligne de commande, et les <strong>tests</strong> avec PHPUnit intégré.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> Pour Eloquent : « c’est un traducteur : je parle PHP, il parle SQL à la base à ma place. »</li><li><b>Montrer</b> Nommer chaque carte et dire où on la reverra : routage (15), Eloquent (17), Blade (41), validation (39), authentification (40), migrations (19), tests (46).</li><li><b>Rythme</b> Ne rien approfondir ici : c’est une carte, pas un cours.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Où chacune de ces briques sert-elle dans la boutique ? »</p>
+</article>
+
+<article class="s" id="s7" data-slide="7" data-min="2" data-part-name="Partie 2 · Laravel">
+    <header><span class="n">7</span><div class="head"><p class="meta">Partie 2 · Dans le projet</p><h2>Où Laravel aide dans Lara-Shop</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Chaque besoin de la boutique correspond à un outil Laravel et à un fichier précis du projet.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Ce tableau, c’est la carte du projet. Chaque ligne relie un besoin de la boutique à un outil Laravel et au fichier où il se trouve.</p>
+        <p>Les 59 adresses de l’application, catalogue, panier, administration, sont déclarées dans <code>routes/web.php</code>. Les clients, commandes et produits sont des modèles Eloquent dans <code>app/Models</code>. Les formulaires sont sécurisés par la validation, les Form Requests et le jeton CSRF. La séparation entre clients et administrateurs passe par l’authentification, les middlewares et une policy.</p>
+        <p>Deux lignes méritent qu’on s’y arrête. La commande « tout ou rien » : elle utilise une transaction de base de données, dans <code>OrderService</code> ; soit tout est enregistré, soit rien. Et le panier sans compte : il est gardé dans la session, ce qui permet à un visiteur de remplir son panier avant de se connecter.</p>
+        <p>Enfin, le schéma et les données de démonstration sont dans le dossier <code>database</code>.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Lire une ligne du tableau de gauche à droite (besoin → outil → fichier), puis s’arrêter sur « tout ou rien » et « panier sans compte ».</li><li><b>Image</b> Pour la transaction : « comme un virement bancaire : l’argent quitte un compte et arrive sur l’autre, ou rien ne bouge. »</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>D’où vient le chiffre 59 ?</dt><dd>De <code>php artisan route:list</code> : 62 routes au total, dont 3 ajoutées par le framework lui-même (<code>/up</code>, une page de santé, et deux routes <code>storage/{path}</code>). Il reste 59 routes écrites pour le projet.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Comment Laravel et ses paquets sont-ils installés, et dans quelles versions ? »</p>
+</article>
+
+<article class="s" id="s8" data-slide="8" data-min="2" data-part-name="Partie 2 · Laravel">
+    <header><span class="n">8</span><div class="head"><p class="meta">Partie 2 · Outils</p><h2>Composer, Artisan et les versions vérifiées</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Composer installe, <code>composer.lock</code> fige les versions exactes, Artisan pilote le projet.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Laravel ne se copie pas à la main : il s’installe avec Composer, le gestionnaire de dépendances de PHP. <span class="cue">montrer le code</span> Le fichier <code>composer.json</code> liste ce dont le projet a besoin : PHP 8.2 ou plus, Laravel 12, dompdf pour les PDF, et PhpSpreadsheet pour les fichiers Excel. La commande <code>composer install</code> télécharge tout cela.</p>
+        <p>Le second fichier, <code>composer.lock</code>, fige les versions exactes installées. C’est là que j’ai vérifié les chiffres de la présentation : Laravel 12.73.0, dompdf 3.1.2, PhpSpreadsheet 5.12.0.</p>
+        <p>Artisan, c’est la ligne de commande de Laravel. Les commandes que j’utilise le plus : <code>migrate</code> pour créer les tables, <code>db:seed</code> pour les remplir, <code>serve</code> pour lancer le site en local, <code>test</code> pour les tests, et <code>route:list</code> pour lister les adresses.</p>
+        <p>Côté interface, j’ai fait simple : des gabarits Blade, un fichier CSS et un fichier JavaScript, sans étape de compilation avec npm.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « <code>composer.json</code>, c’est la liste de courses ; <code>composer.lock</code>, c’est le ticket de caisse, avec les marques et les versions exactes. »</li><li><b>Montrer</b> Le symbole <code>^</code> dans <code>^12.0</code> : toute version 12, jamais la 13.</li><li><b>Attention</b> Dire que les versions citées ont été lues dans <code>composer.lock</code> : cela montre que rien n’est approximatif.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">composer.json</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>"php": "^8.2"</code></td><td>Le projet exige PHP 8.2 ou une version 8.x plus récente.</td><td>Composer refuse l’installation sur un PHP trop ancien : pas d’erreur bizarre plus tard.</td></tr>
+            <tr><td><code>"laravel/framework": "^12.0"</code></td><td>Le symbole <code>^</code> accepte toute version 12.x, mais jamais la 13.</td><td>Les mises à jour de correctifs sont possibles sans risque de changement majeur.</td></tr>
+            <tr><td><code>"barryvdh/laravel-dompdf"</code></td><td>Paquet qui transforme une vue HTML en PDF.</td><td>Récapitulatif PDF des commandes et exports PDF.</td></tr>
+            <tr><td><code>"phpoffice/phpspreadsheet"</code></td><td>Bibliothèque qui écrit de vrais fichiers <code>.xlsx</code>.</td><td>Exports Excel (admin et « Mes données »).</td></tr>
+            <tr><td><code>"laravel/tinker"</code></td><td>Console interactive pour exécuter du PHP dans l’application.</td><td>Outil de développement, pas visible par les utilisateurs.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Peut-on passer à MySQL ?</dt><dd>Oui, sans toucher au PHP : SQLite est la base par défaut (un simple fichier), et <code>.env.example</code> contient les lignes MySQL commentées. Il suffit de changer la configuration puis de relancer les migrations.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Pour mesurer ce que Laravel apporte, comparons avec la même boutique écrite en PHP natif. »</p>
+</article>
+
+<p class="part">Partie 3 · PHP natif — 6 min</p>
+
+<article class="s" id="s9" data-slide="9" data-min="2" data-part-name="Partie 3 · PHP natif">
+    <header><span class="n">9</span><div class="head"><p class="meta">Partie 3 · Comparaison</p><h2>La même boutique en PHP natif</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Tout est faisable en PHP natif ; la différence, c’est le nombre d’endroits où l’on peut oublier une protection.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Je veux être honnête : tout ce que fait Lara-Shop est faisable en PHP natif. Laravel est lui-même écrit en PHP. La question n’est pas « possible ou pas », mais « combien de choses je dois écrire, et combien d’endroits où je peux oublier une protection ».</p>
+        <p><span class="cue">ligne par ligne</span> Pour les adresses, en PHP natif j’ai un fichier par page et je lis <code>$_GET</code> moi-même ; avec Laravel, une route comme <code>/produits/{product:code}</code> suffit. Pour la base, j’écris les requêtes SQL et les jointures à la main avec PDO ; avec Eloquent, j’écris <code>$order-&gt;lines</code>. Pour l’affichage, je dois penser à <code>htmlspecialchars()</code> à chaque <code>echo</code> ; avec Blade, les doubles accolades le font toujours. Pour les formulaires, un <code>if</code> par champ et par règle, contre un seul <code>validate</code>. Pour la sécurité, le jeton CSRF, le hachage des mots de passe et le contrôle d’accès sont à écrire ; avec Laravel, ils sont fournis. Et le schéma, au lieu d’un script SQL lancé à la main, devient <code>php artisan migrate</code>.</p>
+        <p>Le vrai risque en PHP natif, c’est l’oubli : un seul <code>echo</code> sans <code>htmlspecialchars</code>, et on a une faille. Avec Blade, la protection est le comportement par défaut.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Lire le tableau ligne par ligne, toujours avec la même phrase : « en PHP natif, je dois… ; avec Laravel… ».</li><li><b>Ton</b> Ne pas dénigrer le PHP natif : Laravel est lui-même écrit en PHP. On compare l’effort et le risque, pas la possibilité.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Voyons-le sur deux exemples précis, en commençant par l’affichage d’un produit. »</p>
+</article>
+
+<article class="s" id="s10" data-slide="10" data-min="2" data-part-name="Partie 3 · PHP natif">
+    <header><span class="n">10</span><div class="head"><p class="meta">Partie 3 · Exemple 1</p><h2>Afficher la fiche d’un produit</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Même résultat des deux côtés, mais à droite il n’y a plus rien à oublier : ni la requête, ni le 404, ni l’échappement.</p>
+    <section class="say"><h3>À dire</h3>
+        <p><span class="cue">colonne de gauche</span> À gauche, du PHP natif. Je précise que ce code, je l’ai écrit pour la comparaison : il n’existe pas dans le projet. On ouvre la connexion à la base, on prépare une requête SQL avec un point d’interrogation, on l’exécute avec le code lu dans l’adresse, on récupère le produit. S’il n’existe pas, on renvoie une erreur 404 à la main. Et pour afficher le nom, il ne faut surtout pas oublier <code>htmlspecialchars</code>.</p>
+        <p><span class="cue">colonne de droite</span> À droite, le vrai code de Lara-Shop. Une seule ligne de route : l’adresse <code>/produits/</code> suivie d’un code. La partie <code>{product:code}</code> dit à Laravel : « trouve le produit dont la colonne <code>code</code> vaut ce morceau de l’adresse ». C’est ce qu’on appelle la liaison de modèle par la route. Laravel fait la requête, et renvoie lui-même une page 404 si le produit n’existe pas.</p>
+        <p>Dans la vue, on écrit simplement le nom du produit entre doubles accolades : Blade l’échappe automatiquement.</p>
+        <p>Même résultat, mais à droite, il n’y a plus rien à oublier.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Faire correspondre les deux colonnes : <code>prepare</code> ↔ la route ; <code>http_response_code(404)</code> ↔ rien, c’est automatique ; <code>htmlspecialchars</code> ↔ les doubles accolades.</li><li><b>Attention</b> Préciser que le code de gauche a été écrit pour la comparaison : il n’est pas dans le projet.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">PHP natif (écrit pour comparer)</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet</th></tr></thead><tbody>
+            <tr><td><code>$pdo-&gt;prepare('… WHERE code = ?')</code></td><td>Requête préparée : la valeur sera envoyée à part, jamais collée dans le SQL.</td><td>Protège contre l’injection SQL, à condition de ne jamais l’oublier.</td></tr>
+            <tr><td><code>$_GET['code'] ?? ''</code></td><td>Lit le paramètre de l’URL ; <code>??</code> donne une chaîne vide s’il manque.</td><td>Évite un avertissement PHP si le paramètre est absent.</td></tr>
+            <tr><td><code>http_response_code(404); exit;</code></td><td>Envoie le code « introuvable » et arrête le script.</td><td>Le 404 doit être géré à la main sur chaque page.</td></tr>
+            <tr><td><code>htmlspecialchars(...)</code></td><td>Transforme <code>&lt;</code> en <code>&amp;lt;</code>, etc.</td><td>Sans lui, un nom de produit contenant du HTML s’exécuterait (XSS).</td></tr>
+        </tbody></table>
+        <p class="file">routes/web.php · resources/views/catalog/show.blade.php (code réel)</p>
+        <table><tbody>
+            <tr><td><code>Route::get('/produits/{product:code}', …)</code></td><td>Route GET dont le paramètre <code>product</code> est résolu par la colonne <code>code</code>.</td><td>L’URL lisible <code>/produits/Pr-000017</code> donne directement l’objet <code>$product</code> au contrôleur, ou une page 404.</td></tr>
+            <tr><td><code>[CatalogController::class, 'show']</code></td><td>La méthode appelée : <code>show</code> du contrôleur du catalogue.</td><td>C’est elle qui prépare la fiche produit (diapositive 14).</td></tr>
+            <tr><td><code>-&gt;name('catalog.show')</code></td><td>Donne un nom à la route.</td><td>Les liens s’écrivent <code>route('catalog.show', $product)</code> : si l’adresse change, tous les liens suivent.</td></tr>
+            <tr><td><code>{{ $product-&gt;designation }}</code></td><td>Affichage Blade, qui appelle <code>htmlspecialchars</code> automatiquement.</td><td>Aucune faille XSS possible par oubli.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Deuxième exemple, plus parlant encore : valider un formulaire d’inscription. »</p>
+</article>
+
+<article class="s" id="s11" data-slide="11" data-min="2" data-part-name="Partie 3 · PHP natif">
+    <header><span class="n">11</span><div class="head"><p class="meta">Partie 3 · Exemple 2</p><h2>Valider une inscription</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Un seul <code>validate</code> remplace des dizaines de <code>if</code>, avec messages en français et saisies conservées.</p>
+    <section class="say"><h3>À dire</h3>
+        <p><span class="cue">gauche</span> En PHP natif, il faut d’abord vérifier soi-même le jeton anti-falsification, le CSRF. Puis un <code>if</code> pour l’e-mail, un autre pour la longueur du mot de passe… Et regardez le commentaire en bas : il manque encore la majuscule, le chiffre, le symbole, l’e-mail déjà pris, la conservation des saisies, l’affichage des erreurs et le hachage du mot de passe. Le code natif est déjà long, et il n’est pas fini.</p>
+        <p><span class="cue">droite</span> Dans Lara-Shop, tout tient dans un seul appel à <code>validate</code>. Chaque ligne est un champ, chaque élément une règle : obligatoire, chaîne de caractères, 120 caractères au plus, et ainsi de suite.</p>
+        <p>Si une seule règle échoue, Laravel arrête le contrôleur, renvoie l’utilisateur sur le formulaire avec ce qu’il avait tapé, et affiche les messages en français sous chaque champ. Je n’écris aucun <code>if</code>.</p>
+        <p>Et le jeton CSRF ? Il est vérifié par Laravel avant même d’arriver dans ce code.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « <code>validate</code>, c’est un portier avec une liste : il refuse ce qui ne va pas, et il dit pourquoi. »</li><li><b>Montrer</b> D’abord le commentaire « il manque encore… » à gauche, puis lire une ligne de droite comme une phrase : « le nom est obligatoire, c’est du texte, 120 caractères au plus ».</li><li><b>Attention</b> Rappeler que le CSRF est vérifié avant même d’entrer dans le contrôleur.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/Auth/RegisterController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>$data = $request-&gt;validate([...])</code></td><td>Valide les champs reçus ; en cas d’échec, lance une <code>ValidationException</code>. En cas de succès, renvoie seulement les champs validés.</td><td>Retour automatique au formulaire avec les erreurs ; <code>$data</code> ne contient jamais un champ inattendu.</td></tr>
+            <tr><td><code>'name' =&gt; ['required', 'string', 'max:120']</code></td><td>Obligatoire, texte, 120 caractères maximum.</td><td>Un nom vide ou trop long est refusé avec un message.</td></tr>
+            <tr><td><code>'email' =&gt; User::emailRules()</code></td><td>Règles de l’e-mail définies une seule fois dans le modèle <code>User</code> (format valide, unique…).</td><td>Les mêmes règles servent à l’inscription et au profil : pas de doublon d’e-mail.</td></tr>
+            <tr><td><code>'confirmed'</code></td><td>Exige un champ <code>password_confirmation</code> identique.</td><td>« Les mots de passe ne correspondent pas » si on se trompe en retapant.</td></tr>
+            <tr><td><code>Password::defaults()</code></td><td>Politique unique définie dans <code>AppServiceProvider</code> : au moins 10 caractères, majuscule et minuscule, chiffre, symbole ; le contrôle des mots de passe déjà fuités peut être activé par configuration.</td><td>Toute l’application applique la même exigence ; les règles cochées en direct sur le formulaire reflètent cette politique.</td></tr>
+            <tr><td><code>'regex:/^[0-9A-Za-z \-]+$/'</code></td><td>Le code postal ne contient que chiffres, lettres, espaces et tirets.</td><td>Refuse les caractères spéciaux dans le code postal.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Où sont les messages en français ?</dt><dd>Dans le dossier <code>lang/</code> du projet : Laravel y lit les traductions des messages de validation.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « On a vu ce que Laravel apporte. Voyons maintenant comment le projet est organisé. »</p>
+</article>
+
+<p class="part">Partie 4 · Architecture — 10 min</p>
+
+<article class="s" id="s12" data-slide="12" data-min="2" data-part-name="Partie 4 · Architecture">
+    <header><span class="n">12</span><div class="head"><p class="meta">Partie 4 · Organisation</p><h2>Où trouver chaque chose</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Chaque chose a sa place : le modèle MVC, plus une couche de services pour les règles qui touchent plusieurs tables à la fois.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici le plan des dossiers. <span class="cue">tableau</span> Toutes les adresses sont dans <code>routes/web.php</code>, rangées en quatre groupes. Les contrôleurs sont dans <code>app/Http/Controllers</code> : ceux de la boutique, un sous-dossier <code>Admin</code> et un sous-dossier <code>Auth</code> pour l’inscription et la connexion. Les services, <code>Cart</code>, <code>OrderService</code> et <code>PriceCalculator</code>, sont dans <code>app/Services</code>. Les six modèles et deux traits partagés sont dans <code>app/Models</code>. Ce qui décide qui a le droit de faire quoi est dans les middlewares et les policies. Les exports CSV, Excel et PDF sont dans <code>app/Support</code>. Les pages sont dans <code>resources/views</code>, la base dans <code>database</code>, et les tests dans <code>tests</code>.</p>
+        <p><span class="cue">carte MVC</span> Cette organisation suit le modèle MVC : le Modèle connaît les données, la Vue affiche, et le Contrôleur fait l’aiguillage entre les deux.</p>
+        <p><span class="cue">carte services</span> J’ai ajouté une couche de services. Pourquoi ? Parce que passer une commande touche le panier, les produits, la commande, ses lignes et le stock en même temps. Si tout cela était dans le contrôleur, il deviendrait illisible et impossible à tester seul. Le service regroupe cette règle à un seul endroit.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Au restaurant : le serveur prend la commande (contrôleur), la cuisine prépare (modèle et service), l’assiette est ce que vous voyez (vue). »</li><li><b>Montrer</b> Le tableau rapidement, puis les deux cartes du bas.</li><li><b>Attention</b> Justifier les services par l’exemple de la commande : panier, produits, commande, lignes et stock en même temps.</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Quels sont les six modèles ?</dt><dd><code>User</code>, <code>Client</code>, <code>Supplier</code>, <code>Product</code>, <code>Order</code>, <code>OrderLine</code>. Les deux traits sont <code>HasBusinessCode</code> et <code>Archivable</code> (diapositive 20).</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Comment ces dossiers travaillent-ils ensemble quand on clique sur un lien ? Suivons une requête. »</p>
+</article>
+
+<article class="s" id="s13" data-slide="13" data-min="3" data-part-name="Partie 4 · Architecture">
+    <header><span class="n">13</span><div class="head"><p class="meta">Partie 4 · Trajet d’une requête</p><h2>Du clic à la page affichée</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Quel que soit l’écran, le trajet est toujours le même : route → middleware → contrôleur → service ou modèle → base → vue.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>C’est la diapositive la plus importante de la présentation : quel que soit l’écran, le chemin est toujours le même. Je la suis de gauche à droite avec un exemple : j’ouvre la fiche du produit Pr-000017.</p>
+        <p><span class="cue">pointer chaque étape</span> Le navigateur envoie <code>GET /produits/Pr-000017</code>. Toutes les requêtes entrent par un point d’entrée unique, <code>public/index.php</code>.</p>
+        <p>La route, dans <code>routes/web.php</code>, choisit quelle action appeler.</p>
+        <p>Puis la requête traverse les middlewares. Un middleware, c’est un filtre placé avant le contrôleur, comme un contrôle à l’entrée d’un bâtiment : il charge la session, vérifie le jeton CSRF des formulaires, regarde si la personne est connectée et si elle a le bon rôle. Il peut laisser passer, ou arrêter la requête avec une erreur 403 ou une redirection.</p>
+        <p>Le contrôleur lit la requête et coordonne. Il ne fait pas les calculs lui-même : il appelle un service ou un modèle, qui applique les règles métier. Eloquent génère le SQL et interroge la base.</p>
+        <p>Enfin, une vue Blade produit le HTML renvoyé au navigateur.</p>
+        <p>La réponse n’est pas toujours une page : ce peut être une redirection, du JSON quand le JavaScript ajoute un produit sans recharger la page, ou un fichier, PDF, Excel, CSV ou ZIP.</p>
+        <p>Retenez ce trajet : pendant les questions, je répondrai presque toujours en disant quelle route, quel contrôleur, quel service et quelle table sont concernés.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> Garder une seule image : les middlewares sont le contrôle à l’entrée du bâtiment, le contrôleur est l’accueil qui oriente, la base est l’entrepôt, la vue est ce qu’on remet au visiteur.</li><li><b>Montrer</b> Suivre chaque étape avec l’exemple Pr-000017, lentement, en pointant.</li><li><b>Rythme</b> C’est la diapositive la plus importante : prendre les 3 minutes. Finir en répétant le trajet d’une traite, sans regarder l’écran.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Voyons ce trajet dans le vrai code de la fiche produit. »</p>
+</article>
+
+<article class="s" id="s14" data-slide="14" data-min="3" data-part-name="Partie 4 · Architecture">
+    <header><span class="n">14</span><div class="head"><p class="meta">Partie 4 · Exemple réel</p><h2>La fiche produit, étape par étape</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le contrôleur ne calcule rien : il vérifie, charge, demande, puis envoie à la vue.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici la méthode <code>show</code> du contrôleur du catalogue, celle que la route de tout à l’heure appelle. Remarquez le paramètre <code>Product $product</code> : quand on arrive ici, Laravel a déjà trouvé le produit grâce à son code dans l’adresse.</p>
+        <p><span class="cue">ligne abort_unless</span> Première ligne : un produit masqué ou archivé ne doit pas être visible des clients. Si le produit n’est pas achetable et que la personne n’est pas administrateur, on renvoie une page 404. L’administrateur, lui, peut prévisualiser la fiche.</p>
+        <p><span class="cue">load</span> Ensuite, on charge le fournisseur du produit, pour l’afficher sur la fiche.</p>
+        <p><span class="cue">isFavorite</span> Puis on regarde si ce produit est dans les favoris de la personne connectée. Le petit point d’interrogation avant la flèche, c’est l’opérateur « nullsafe » de PHP 8 : si personne n’est connecté, l’expression vaut simplement <code>null</code> au lieu de planter, et <code>?? false</code> transforme ce <code>null</code> en « faux ».</p>
+        <p><span class="cue">related</span> Enfin, on choisit quatre produits disponibles de la même famille, au hasard, sans reprendre le produit lui-même : ce sont les « produits proches » en bas de la fiche.</p>
+        <p>Et la dernière ligne envoie ces trois variables à la vue <code>catalog.show</code>. Le contrôleur ne fait que coordonner, exactement comme sur le schéma précédent.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Une ligne de code = une étape ; relier chaque ligne au schéma de la diapositive 13.</li><li><b>Attention</b> Expliquer <code>?-&gt;</code> simplement : « si personne n’est connecté, on ne plante pas, on obtient simplement “non” ». Ne pas s’attarder sur la syntaxe.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/CatalogController.php · show()</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>show(Request $request, Product $product)</code></td><td>Injection automatique : Laravel fournit la requête et le produit trouvé par la route.</td><td>Aucune requête SQL écrite pour retrouver le produit ; 404 automatique s’il n’existe pas.</td></tr>
+            <tr><td><code>abort_unless($product-&gt;isPurchasable() || $request-&gt;user()?-&gt;isAdmin(), 404)</code></td><td>Arrête avec 404 sauf si le produit est achetable ou si l’utilisateur est admin.</td><td>Un client qui devine l’adresse d’un produit masqué voit « introuvable », comme s’il n’existait pas.</td></tr>
+            <tr><td><code>$product-&gt;load('supplier')</code></td><td>Charge la relation fournisseur (une requête).</td><td>Le nom du fournisseur s’affiche sur la fiche.</td></tr>
+            <tr><td><code>favoriteProducts()-&gt;whereKey($product-&gt;id)-&gt;exists() ?? false</code></td><td>Demande à la base si le lien utilisateur–produit existe dans <code>favorites</code> ; <code>?-&gt;</code> et <code>??</code> gèrent le visiteur non connecté.</td><td>Le cœur des favoris est plein ou vide selon l’utilisateur.</td></tr>
+            <tr><td><code>Product::available()-&gt;where('family', …)-&gt;whereKeyNot(…)-&gt;inRandomOrder()-&gt;limit(4)</code></td><td>Produits visibles et non archivés, même famille, sauf celui-ci, mélangés, quatre au plus.</td><td>Bloc « produits proches » qui change à chaque visite.</td></tr>
+            <tr><td><code>view('catalog.show', compact(...))</code></td><td>Rend le gabarit Blade avec les trois variables.</td><td>Le HTML de la fiche est renvoyé au navigateur.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Cette route fait partie d’un des quatre groupes de routes de l’application. »</p>
+</article>
+
+<article class="s" id="s15" data-slide="15" data-min="2" data-part-name="Partie 4 · Architecture">
+    <header><span class="n">15</span><div class="head"><p class="meta">Partie 4 · Les routes</p><h2>Quatre groupes de routes</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Les protections sont posées par groupe de routes : impossible d’oublier de protéger une page d’administration.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Les 59 routes sont rangées en quatre groupes. Les commentaires numérotés ont été ajoutés pour la diapositive.</p>
+        <p><span class="cue">1</span> Les routes publiques, comme le panier : tout le monde y a accès.</p>
+        <p><span class="cue">2</span> Les routes réservées aux invités, avec le middleware <code>guest</code> : l’inscription et la connexion n’ont de sens que si l’on n’est pas déjà connecté. Sur la connexion, j’ai ajouté <code>throttle:10,1</code> : au plus 10 tentatives par minute, ensuite une erreur 429. C’est une protection contre ceux qui essaient des mots de passe en boucle.</p>
+        <p><span class="cue">3</span> Les routes des clients : il faut être connecté, <code>auth</code>, et être un compte client, <code>customer</code>. C’est le cas de la validation de commande.</p>
+        <p><span class="cue">4</span> Les routes de l’administration : <code>auth</code> et <code>admin</code>, avec le préfixe <code>/admin</code> dans l’adresse et le préfixe <code>admin.</code> dans le nom des routes.</p>
+        <p>L’avantage d’un groupe : la protection est écrite une seule fois pour toutes les routes qu’il contient. Il est donc impossible d’oublier de protéger une page d’administration.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Un immeuble avec badge : le rez-de-chaussée est ouvert à tous, un étage est réservé aux clients, un autre à l’administration. On contrôle le badge à l’entrée de l’étage, pas devant chaque porte. »</li><li><b>Montrer</b> Les commentaires numérotés 1 à 4, dans l’ordre.</li><li><b>Attention</b> <code>throttle:10,1</code> se lit « 10 essais par minute » ; au-delà, erreur 429.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">routes/web.php (extraits)</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>Route::middleware('guest')-&gt;group(...)</code></td><td>Toutes les routes du groupe passent par le middleware <code>guest</code>.</td><td>Une personne déjà connectée qui ouvre <code>/connexion</code> est redirigée.</td></tr>
+            <tr><td><code>-&gt;middleware('throttle:10,1')</code></td><td>Limiteur : 10 requêtes par minute (le « 1 ») pour cette route.</td><td>Au 11ᵉ essai dans la minute : page 429 « trop de tentatives ».</td></tr>
+            <tr><td><code>middleware(['auth', 'customer'])</code></td><td><code>auth</code> exige d’être connecté ; <code>customer</code> est notre middleware maison (<code>EnsureUserIsCustomer</code>).</td><td>Visiteur → redirigé vers <code>/connexion</code> ; administrateur → 403 « Cette page est réservée aux comptes clients. »</td></tr>
+            <tr><td><code>-&gt;prefix('admin')-&gt;name('admin.')</code></td><td>Ajoute <code>/admin</code> devant chaque adresse et <code>admin.</code> devant chaque nom.</td><td>Adresses <code>/admin/clients…</code>, noms <code>admin.clients.index</code>…</td></tr>
+            <tr><td><code>Route::resource('clients', …)-&gt;except('show')</code></td><td>Crée d’un coup les routes standard d’un CRUD, sauf la page de détail.</td><td>Liste, création, modification, suppression des clients (diapositive 32).</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Où sont déclarés <code>customer</code> et <code>admin</code> ?</dt><dd>Dans <code>bootstrap/app.php</code>, qui associe ces noms courts aux classes <code>EnsureUserIsCustomer</code> et <code>EnsureUserIsAdmin</code>.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Les routes mènent aux données. Passons à la base de données. »</p>
+</article>
+
+<p class="part">Partie 5 · Base de données — 12 min</p>
+
+<article class="s" id="s16" data-slide="16" data-min="3" data-part-name="Partie 5 · Base de données">
+    <header><span class="n">16</span><div class="head"><p class="meta">Partie 5 · Schéma</p><h2>Cinq entités du sujet, deux tables ajoutées</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Les cinq tables du sujet, plus <code>users</code> et <code>favorites</code> ; les lignes de commande gardent le prix du jour.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici le schéma de la base. Les cinq tables du sujet sont là : <code>clients</code>, <code>orders</code> pour les commandes, <code>order_lines</code> pour les lignes de commande, <code>products</code> et <code>suppliers</code> pour les fournisseurs.</p>
+        <p>J’ai ajouté deux tables. <code>users</code>, les comptes de connexion, dont on a parlé au début. Et <code>favorites</code>, qui relie des comptes à des produits : un compte peut aimer plusieurs produits, et un produit peut être aimé par plusieurs comptes. C’est une relation « plusieurs à plusieurs ».</p>
+        <p><span class="cue">suivre les liens</span> Comment lire les liens : un client passe plusieurs commandes ; une commande contient plusieurs lignes ; chaque ligne désigne un seul produit ; un fournisseur fournit plusieurs produits ; et un compte est relié à au plus une fiche client.</p>
+        <p>Pourquoi des lignes de commande, et pas directement « une commande contient des produits » ? Parce que chaque ligne garde la quantité et surtout le prix unitaire au moment de la commande. Si le prix du produit change demain, l’ancienne commande garde son prix.</p>
+        <p>Les tables techniques de Laravel, comme les sessions ou le cache, ne sont pas dessinées pour garder le schéma lisible.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Une ligne de commande, c’est une ligne de ticket de caisse : elle garde le prix payé ce jour-là, même si l’étiquette change demain. »</li><li><b>Montrer</b> Suivre les liens avec la main : client → commandes → lignes → produit → fournisseur.</li><li><b>Attention</b> Donner un exemple pour chaque type de relation : « un à plusieurs » (un client, plusieurs commandes) et « plusieurs à plusieurs » (les favoris).</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Pourquoi séparer <code>users</code> et <code>clients</code> ?</dt><dd>La fiche client vient du sujet et existe même sans compte (un client créé par l’administrateur). Le compte ne sert qu’à se connecter ; l’administrateur a un compte sans fiche client.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Dans le code, ces liens deviennent de simples méthodes. »</p>
+</article>
+
+<article class="s" id="s17" data-slide="17" data-min="2" data-part-name="Partie 5 · Base de données">
+    <header><span class="n">17</span><div class="head"><p class="meta">Partie 5 · Eloquent</p><h2>Les relations deviennent des méthodes</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Une relation entre deux tables devient une méthode : <code>$order-&gt;client</code>, <code>$order-&gt;lines</code>.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici le modèle <code>Order</code>. Les commentaires reprennent les règles du sujet.</p>
+        <p>Règle 2 : une commande est passée par exactement un client. Cela s’écrit <code>belongsTo(Client::class)</code>, « appartient à un client ». Concrètement, la table <code>orders</code> contient la colonne <code>client_id</code>.</p>
+        <p>Règle 3 : une commande contient un ou plusieurs produits, à travers ses lignes. Cela s’écrit <code>hasMany(OrderLine::class)</code>, « possède plusieurs lignes ». Cette fois, ce sont les lignes qui contiennent la colonne <code>order_id</code>.</p>
+        <p>Je n’écris pas le nom des colonnes : Laravel les devine grâce à ses conventions de nommage.</p>
+        <p><span class="cue">cartes de droite</span> Résultat : pour afficher le nom du client d’une commande, j’écris <code>$order-&gt;client-&gt;name</code>, et pour ses lignes, <code>$order-&gt;lines</code>, qui me donne une collection.</p>
+        <p>Dernier point, le chargement anticipé. Si j’affiche 15 commandes avec le nom de leur client sans précaution, Laravel fait une requête pour la liste, puis une par commande : 16 requêtes. C’est le problème dit « N+1 ». Avec <code>Order::with('client')</code>, il ne fait que deux requêtes.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> Pour le N+1 : « c’est aller 15 fois au magasin pour 15 articles, au lieu d’y aller une fois avec la liste ». <code>with('client')</code>, c’est la liste.</li><li><b>Montrer</b> Commentaire « règle 2 » → <code>belongsTo</code> ; « règle 3 » → <code>hasMany</code> ; puis la carte du chargement anticipé.</li><li><b>Attention</b> Astuce pour ne pas se tromper : <code>belongsTo</code>, la colonne est chez moi (<code>orders.client_id</code>) ; <code>hasMany</code>, elle est chez l’autre (<code>order_lines.order_id</code>).</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Models/Order.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>public function client(): BelongsTo</code></td><td>Déclare la relation « appartient à » ; le type de retour documente la relation.</td><td><code>$order-&gt;client</code> renvoie l’objet <code>Client</code> de la commande.</td></tr>
+            <tr><td><code>$this-&gt;belongsTo(Client::class)</code></td><td>La clé étrangère est <code>orders.client_id</code> (déduite du nom de la méthode).</td><td>Le client s’affiche sur la commande, dans l’admin et dans le PDF.</td></tr>
+            <tr><td><code>$this-&gt;hasMany(OrderLine::class)</code></td><td>La clé étrangère est <code>order_lines.order_id</code>.</td><td><code>$order-&gt;lines</code> donne toutes les lignes : tableau des articles, totaux, PDF.</td></tr>
+            <tr><td><code>Order::with('client')</code></td><td>Chargement anticipé : une seule requête <code>WHERE id IN (...)</code> pour tous les clients.</td><td>Les listes de commandes restent rapides quel que soit leur nombre.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Le code vérifie les règles, mais la base aussi les protège. »</p>
+</article>
+
+<article class="s" id="s18" data-slide="18" data-min="2" data-part-name="Partie 5 · Base de données">
+    <header><span class="n">18</span><div class="head"><p class="meta">Partie 5 · Contraintes</p><h2>La base protège aussi les données</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le PHP vérifie, et la base vérifie une seconde fois.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le principe : le PHP vérifie, et la base vérifie une deuxième fois. Si un bug, ou deux requêtes arrivées au même moment, passaient à travers le code, la base refuserait quand même d’écrire.</p>
+        <p><span class="cue">ligne par ligne</span> Un index unique sur les codes empêche d’avoir deux clients Cli-000001. Le couple commande-produit est unique dans les lignes : pas deux lignes pour le même produit dans une commande. Le jeton de commande est unique : pas de commande en double, j’y reviendrai en partie 8.</p>
+        <p>Les clés étrangères en <code>restrictOnDelete</code> interdisent de supprimer ce que l’historique utilise : on ne peut pas supprimer un client qui a des commandes, ni un produit présent dans une ligne. À l’inverse, <code>cascadeOnDelete</code> supprime automatiquement les lignes et les favoris qui dépendent d’un enregistrement supprimé, pour ne pas laisser d’orphelins.</p>
+        <p>Les montants sont en <code>DECIMAL(10,2)</code>, un type exact, pour éviter les erreurs d’arrondi des nombres à virgule flottante. Et les listes fermées, comme le type de client, la famille, la condition de paiement ou le statut, sont des <code>enum</code> : aucune valeur hors liste n’est acceptée.</p>
+        <p>C’est aussi pour cela que l’application archive au lieu de supprimer, on le voit tout de suite.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « La ceinture et les bretelles : si l’une lâche, l’autre tient encore. »</li><li><b>Montrer</b> Une ligne = une protection, toujours avec son exemple concret (deux Cli-000001 impossibles, un client avec commandes non supprimable).</li><li><b>Attention</b> Bien distinguer : <code>restrictOnDelete</code> interdit la suppression, <code>cascadeOnDelete</code> supprime avec, <code>DECIMAL</code> est exact.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Ces contraintes ne sont pas écrites en SQL à la main : elles sont dans des migrations. »</p>
+</article>
+
+<article class="s" id="s19" data-slide="19" data-min="2" data-part-name="Partie 5 · Base de données">
+    <header><span class="n">19</span><div class="head"><p class="meta">Partie 5 · Migrations</p><h2>Le schéma écrit en PHP</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Une migration, c’est le schéma de la base écrit en PHP et rangé avec le code.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Une migration, c’est une classe PHP qui décrit une modification du schéma. Elle a une méthode <code>up</code> pour appliquer la modification et une méthode <code>down</code> pour l’annuler. Laravel la traduit en SQL, pour SQLite comme pour MySQL.</p>
+        <p><span class="cue">code</span> Voici la création de la table des commandes. Chaque ligne crée une colonne, et les commentaires font le lien avec le sujet : le numéro Com-000001, la date de commande, la condition de paiement limitée à LIV ou T30, et le client, avec une clé étrangère qui interdit de supprimer un client ayant des commandes.</p>
+        <p>Les deux colonnes du bas ne viennent pas du sujet : <code>checkout_token</code> bloque les commandes en double, et <code>stock_restored_at</code> garantit que le stock n’est rendu qu’une seule fois quand on annule une commande. On les retrouvera en partie 8. Le petit commentaire « trois points » signale des lignes que j’ai coupées pour la diapositive.</p>
+        <p>Les migrations sont rangées dans Git avec le code : tout le monde a exactement le même schéma. Et <code>php artisan migrate</code> n’exécute que celles qui n’ont pas encore tourné, parce que Laravel en garde la liste dans une table <code>migrations</code>.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Une recette en étapes numérotées : Laravel note les étapes déjà faites dans la table <code>migrations</code> et ne refait que les nouvelles. »</li><li><b>Montrer</b> Le lien entre chaque commentaire et le sujet, puis les deux colonnes du bas en annonçant la partie 8.</li><li><b>Attention</b> <code>up</code> applique, <code>down</code> annule.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">database/migrations/2026_11_23_000004_create_orders_table.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>$table-&gt;id();</code></td><td>Clé primaire entière auto-incrémentée.</td><td>Identifiant interne, utilisé ensuite pour fabriquer le numéro Com-…</td></tr>
+            <tr><td><code>string('number', 20)-&gt;nullable()-&gt;unique()</code></td><td>Texte de 20 caractères, vide au moment de l’insertion, unique.</td><td>Le numéro est rempli juste après l’insertion (diapositive 20) et ne peut jamais exister deux fois.</td></tr>
+            <tr><td><code>enum('payment_terms', ['LIV', 'T30'])</code></td><td>Colonne limitée à deux valeurs.</td><td>Aucune autre condition de paiement ne peut être enregistrée.</td></tr>
+            <tr><td><code>foreignId('client_id')-&gt;constrained()-&gt;restrictOnDelete()</code></td><td>Clé étrangère vers <code>clients.id</code> ; suppression du client refusée tant qu’il a des commandes.</td><td>L’historique des commandes reste toujours complet.</td></tr>
+            <tr><td><code>decimal('total', 10, 2)</code></td><td>Nombre exact, 2 décimales.</td><td>Total stocké sans erreur d’arrondi.</td></tr>
+            <tr><td><code>string('checkout_token', 64)-&gt;nullable()-&gt;unique()</code></td><td>Jeton unique par validation de formulaire.</td><td>Un double clic ne peut pas créer deux commandes (diapositive 43).</td></tr>
+            <tr><td><code>timestamp('stock_restored_at')-&gt;nullable()</code></td><td>Date à laquelle le stock a été rendu ; vide tant que ce n’est pas fait.</td><td>Le stock d’une commande annulée n’est rendu qu’une seule fois.</td></tr>
+            <tr><td><code>$table-&gt;timestamps();</code></td><td>Colonnes <code>created_at</code> et <code>updated_at</code>, remplies par Eloquent.</td><td>Date de création et de dernière modification de chaque commande.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Deux comportements reviennent dans plusieurs modèles : les codes lisibles et l’archivage. »</p>
+</article>
+
+<article class="s" id="s20" data-slide="20" data-min="1.5" data-part-name="Partie 5 · Base de données">
+    <header><span class="n">20</span><div class="head"><p class="meta">Partie 5 · Deux traits partagés</p><h2>Codes métier et archivage</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Deux traits réutilisés : un code lisible et unique, et l’archivage au lieu de la suppression.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Un trait, en PHP, c’est un morceau de code réutilisable que plusieurs classes incluent. J’en ai deux.</p>
+        <p><span class="cue">premier code</span> Le premier, <code>HasBusinessCode</code>, fabrique les codes lisibles comme Cli-000001. Juste après l’insertion en base, on prend l’identifiant numérique que la base vient de donner, on le complète avec des zéros sur six chiffres, et on ajoute le préfixe. Comme l’identifiant est unique, deux codes ne peuvent jamais être identiques.</p>
+        <p><span class="cue">second code</span> Le second, <code>Archivable</code>, remplace la suppression par une date d’archivage. Archiver, c’est remplir la colonne <code>archived_at</code> avec la date du jour. Et la portée <code>active</code> ne garde que les lignes où cette colonne est vide. L’enregistrement disparaît des listes, mais les anciennes commandes continuent de pointer vers lui.</p>
+        <p>Ces traits sont utilisés par les clients, les produits et les fournisseurs, et par les commandes pour le numéro seulement.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Archiver, c’est ranger un dossier aux archives au lieu de le jeter : il n’est plus sur le bureau, mais les anciennes factures peuvent toujours le citer. »</li><li><b>Montrer</b> Un exemple chiffré : l’identifiant 7 devient Cli-000007.</li><li><b>Attention</b> Dire pourquoi le code est forcément unique : il est construit à partir de l’identifiant, que la base garantit unique.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Models/Concerns/HasBusinessCode.php · Archivable.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>static::created(function ($model) {…})</code></td><td>Écouteur d’événement Eloquent exécuté juste après chaque insertion.</td><td>Le code est attribué automatiquement, l’utilisateur ne le saisit jamais.</td></tr>
+            <tr><td><code>$model-&gt;codeColumn ?? 'code'</code></td><td>Nom de la colonne à remplir : <code>code</code> par défaut, <code>number</code> pour les commandes.</td><td>Le même trait sert aux clients (Cli-), fournisseurs (Fr-), produits (Pr-) et commandes (Com-).</td></tr>
+            <tr><td><code>str_pad((string) $model-&gt;id, 6, '0', STR_PAD_LEFT)</code></td><td>Complète l’identifiant à gauche avec des zéros jusqu’à 6 chiffres.</td><td>L’identifiant 17 devient « 000017 », donc Pr-000017.</td></tr>
+            <tr><td><code>$model-&gt;saveQuietly()</code></td><td>Enregistre sans relancer les événements.</td><td>Pas de boucle infinie (l’enregistrement ne redéclenche pas la génération).</td></tr>
+            <tr><td><code>forceFill(['archived_at' =&gt; now()])-&gt;save()</code></td><td>Écrit la date d’archivage, même si la colonne n’est pas modifiable par formulaire.</td><td>« Supprimer » un élément utilisé par l’historique l’archive au lieu de l’effacer.</td></tr>
+            <tr><td><code>scopeActive(…) → whereNull('archived_at')</code></td><td>Portée réutilisable : <code>Client::active()</code>.</td><td>Les listes et le catalogue n’affichent que les éléments non archivés.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Pour tester tout cela, il faut des données. Elles sont créées automatiquement. »</p>
+</article>
+
+<article class="s" id="s21" data-slide="21" data-min="1.5" data-part-name="Partie 5 · Base de données">
+    <header><span class="n">21</span><div class="head"><p class="meta">Partie 5 · Seeders</p><h2>Des données de démonstration réalistes</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Des données réalistes, insérées dans le bon ordre, avec des totaux calculés par le vrai calculateur.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Un seeder remplit la base avec des données d’exemple. Le seeder principal appelle les autres dans un ordre précis : d’abord les fournisseurs, puis les produits, puis les clients, puis les commandes. L’ordre compte : un produit a besoin de son fournisseur, et une commande a besoin de son client et de ses produits.</p>
+        <p>Résultat : 6 fournisseurs, 30 produits dont certains en stock faible ou en rupture, 8 clients dont 5 ont un compte, un administrateur, et 17 commandes dans tous les statuts. Les totaux de ces commandes sont calculés par <code>PriceCalculator</code>, le même calculateur que pour une vraie commande, donc ils sont cohérents.</p>
+        <p>J’ai même prévu un cas d’ancien prix : la ramette de papier coûtait 45 dirhams dans une ancienne commande, elle en vaut 49,90 aujourd’hui. Cela montre que le prix est bien figé dans la commande.</p>
+        <p>La commande <code>php artisan migrate:fresh --seed</code> efface tout, recrée les tables et remet ces données. C’est ma commande de remise à zéro avant une démonstration.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> L’ordre fournisseurs → produits → clients → commandes, puis l’exemple de la ramette : 45 DH dans l’ancienne commande, 49,90 DH aujourd’hui.</li><li><b>Attention</b> <code>migrate:fresh --seed</code> efface tout : à faire avant la séance, jamais pendant.</li></ul></section>
+    <p class="watch"><b>Attention :</b> <code>migrate:fresh</code> efface toute la base. Je ne la lance jamais pendant la séance, seulement avant ou après.</p>
+    <p class="next"><b>Transition →</b> « La base est prête. Passons au côté client : ce que voit et fait un acheteur. »</p>
+</article>
+
+<p class="part">Partie 6 · Côté client — 22 min, dont 10 de démonstration</p>
+
+<article class="s" id="s22" data-slide="22" data-min="1" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">22</span><div class="head"><p class="meta">Partie 6 · Vue d’ensemble</p><h2>Ce que le client peut faire</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Tout le parcours client tient en huit blocs, chacun avec sa vraie adresse.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici tout ce que peut faire un client, avec l’adresse réelle de chaque page. Les adresses sont en français parce que ce sont celles déclarées dans les routes.</p>
+        <p>Le catalogue avec la recherche, les filtres et le tri ; la fiche produit ; le panier, même sans compte ; l’inscription et la connexion ; la commande, à la livraison ou à 30 jours ; l’historique avec le suivi, l’annulation et le PDF ; et enfin les favoris, le profil et « Mes données ».</p>
+        <p><span class="cue">capture téléphone</span> À droite, la même boutique sur un téléphone. Ce n’est pas une deuxième application : c’est le même HTML, avec une feuille de style qui s’adapte à la largeur de l’écran.</p>
+        <p>Je vais expliquer chaque bloc en une ou deux minutes, puis je vous montrerai tout le parcours en direct.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Lire les adresses, puis la capture téléphone : même HTML, feuille de style qui s’adapte.</li><li><b>Rythme</b> Une minute : c’est un sommaire. Les détails viennent dans les diapositives suivantes.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Première étape d’un achat : trouver le bon produit. »</p>
+</article>
+
+<article class="s" id="s23" data-slide="23" data-min="2" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">23</span><div class="head"><p class="meta">Partie 6 · Catalogue</p><h2>Les filtres vivent dans l’adresse</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Les filtres sont écrits une seule fois (<code>scopeFilter</code>) et gardés dans l’adresse (<code>withQueryString</code>).</p>
+    <section class="say"><h3>À dire</h3>
+        <p><span class="cue">capture</span> Sur la capture, j’ai filtré la famille Bureautique, un prix maximum de 100 dirhams, seulement les produits en stock, triés par prix croissant. Chaque filtre actif apparaît en étiquette, avec une croix pour le retirer.</p>
+        <p><span class="cue">premier code</span> Côté code, les filtres sont écrits une seule fois, dans une portée du modèle <code>Product</code> appelée <code>scopeFilter</code>. Une portée, c’est une méthode qui ajoute des conditions à une requête. Chaque <code>when</code> n’ajoute sa condition que si le filtre a une valeur : si je n’ai pas choisi de famille, aucune condition sur la famille n’est ajoutée. La recherche cherche le texte dans la désignation ou dans le code du produit.</p>
+        <p><span class="cue">second code</span> Le contrôleur enchaîne : seulement les produits disponibles, avec leur fournisseur, filtrés, triés, puis découpés en pages.</p>
+        <p>Le détail qui compte, c’est <code>withQueryString</code> : les filtres sont gardés dans l’adresse, par exemple <code>?family=BU</code>. On peut donc partager le lien, l’ajouter aux favoris du navigateur ou revenir en arrière sans perdre ses filtres, et les liens de pagination gardent les mêmes filtres.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Chaque <code>when</code> est un interrupteur : il n’ajoute sa condition que si le filtre est allumé. »</li><li><b>Montrer</b> Les étiquettes de filtres sur la capture, puis l’adresse <code>?family=BU</code>.</li><li><b>Attention</b> Toujours finir par l’avantage pour l’utilisateur : partager le lien, revenir en arrière sans perdre ses filtres.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Models/Product.php · scopeFilter — app/Http/Controllers/CatalogController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>-&gt;when($filters['q'] ?? null, function ($q, $search) {…})</code></td><td><code>when</code> exécute la fonction seulement si la valeur est remplie ; elle reçoit la requête et la valeur.</td><td>Un champ de recherche vide ne filtre rien.</td></tr>
+            <tr><td><code>$q-&gt;where(fn ($w) =&gt; $w-&gt;where('designation', 'like', …)-&gt;orWhere('code', 'like', …))</code></td><td>Condition groupée entre parenthèses : désignation <em>ou</em> code contient le texte (<code>LIKE %…%</code>).</td><td>« cahier » ou « Pr-000002 » trouvent le produit ; le <code>OR</code> ne casse pas les autres filtres grâce aux parenthèses.</td></tr>
+            <tr><td><code>fn ($q, $family) =&gt; $q-&gt;where('family', $family)</code></td><td>Fonction fléchée de PHP : une condition sur la famille.</td><td>Filtre « Famille » du panneau de gauche.</td></tr>
+            <tr><td><code>is_numeric($filters['min_price'] ?? null)</code></td><td>N’applique le prix minimum que si c’est bien un nombre.</td><td>Une valeur farfelue dans l’adresse est simplement ignorée.</td></tr>
+            <tr><td><code>Product::available()-&gt;with('supplier')-&gt;filter($filters)</code></td><td>Produits visibles non archivés, fournisseur chargé à l’avance, puis la portée <code>scopeFilter</code>.</td><td>Un produit masqué n’apparaît jamais, même avec un filtre.</td></tr>
+            <tr><td><code>-&gt;sortBy(...)-&gt;paginate(config('shop.per_page'))</code></td><td>Tri choisi (autre portée), puis pagination selon la configuration.</td><td>Tri « prix croissant », pages de résultats.</td></tr>
+            <tr><td><code>-&gt;withQueryString()</code></td><td>Ajoute les paramètres actuels de l’URL aux liens de pagination.</td><td>Passer à la page 2 garde les filtres.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Une injection SQL est-elle possible dans la recherche ?</dt><dd>Non : Eloquent envoie la valeur comme paramètre lié, jamais collée dans le SQL.</dd>
+        <dt>Ce filtre sert-il ailleurs ?</dt><dd>Oui, la même portée sert à la liste des produits de l’administration et aux exports « Exporter ces résultats ».</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Quand on ouvre un produit, deux règles s’appliquent : le stock visible, et les produits masqués protégés. »</p>
+</article>
+
+<article class="s" id="s24" data-slide="24" data-min="1" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">24</span><div class="head"><p class="meta">Partie 6 · Fiche produit</p><h2>Stock visible, produits masqués protégés</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Archivé n’est pas masqué ; une seule règle (<code>isPurchasable</code> / <code>available</code>) réutilisée partout.</p>
+    <section class="say"><h3>À dire</h3>
+        <p><span class="cue">capture</span> Sur la fiche, le client voit le stock. Ici, l’étiqueteuse Pr-000015 n’a plus que deux exemplaires : la boutique affiche « Plus que 2 en stock ».</p>
+        <p>Il y a deux notions à ne pas confondre. Un produit archivé, c’est un produit que l’administrateur a « supprimé » mais qui figure dans d’anciennes commandes. Un produit masqué, c’est un produit dont l’administrateur a décoché la case « visible dans la boutique ».</p>
+        <p><span class="cue">code</span> La règle est écrite une seule fois dans le modèle : un produit est achetable s’il n’est pas archivé et s’il est visible. Et la portée <code>available</code> fait la même chose dans une requête.</p>
+        <p>Comme cette règle est réutilisée partout, un produit masqué disparaît du catalogue, de la recherche, du panier et de la commande. Mais il reste dans l’administration et dans l’historique des commandes.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Masqué, c’est retiré du rayon mais encore en réserve ; archivé, c’est un produit qu’on ne vend plus mais qui reste sur les anciens tickets. »</li><li><b>Montrer</b> « Plus que 2 en stock » sur la capture, puis les deux lignes de code.</li><li><b>Attention</b> Insister sur « écrit une seule fois » : c’est ce qui garantit qu’aucun écran n’oublie la règle.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Models/Product.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>return ! $this-&gt;isArchived() &amp;&amp; $this-&gt;is_listed;</code></td><td>Vrai seulement si le produit n’est pas archivé <em>et</em> que la case « visible » est cochée.</td><td>Utilisé sur un produit déjà chargé : fiche (404), panier, commande.</td></tr>
+            <tr><td><code>$query-&gt;active()-&gt;where('is_listed', true)</code></td><td>La même règle traduite en SQL : non archivé (portée <code>active</code>) et visible.</td><td>Utilisé dans les listes : catalogue, recherche, produits proches, totaux du panier.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Le produit est trouvé, on l’ajoute au panier. Où ce panier est-il gardé ? »</p>
+</article>
+
+<article class="s" id="s25" data-slide="25" data-min="2" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">25</span><div class="head"><p class="meta">Partie 6 · Panier</p><h2>Le panier vit dans la session</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le panier ne garde que l’identifiant et la quantité ; le prix est toujours relu dans la base.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le panier est gardé dans la session. La session, c’est une petite mémoire côté serveur, reliée au navigateur par un cookie. Dans Lara-Shop, elle est stockée dans la base de données. C’est ce qui permet à un visiteur de remplir un panier sans avoir de compte.</p>
+        <p><span class="cue">commentaire du code</span> Le choix important est écrit dans le commentaire : le panier ne garde que l’identifiant du produit et la quantité, par exemple « produit 2, quantité 3 ». Jamais le prix. À chaque affichage, le prix est relu dans la base. Même si quelqu’un modifie la requête envoyée par son navigateur, il ne peut pas changer un prix.</p>
+        <p><span class="cue">méthode set</span> La méthode <code>set</code> est simple : si la quantité est nulle ou négative, on retire le produit ; sinon on enregistre la nouvelle quantité, puis on réécrit le panier dans la session.</p>
+        <p>Avant d’ajouter, le contrôleur vérifie le stock. S’il n’y en a pas assez, il refuse avec le message « Stock insuffisant », et répond en JSON si l’ajout vient du bouton JavaScript, sans recharger la page.</p>
+        <p><span class="cue">capture</span> Sur la capture, le panier de Khadija, cliente Cli-000001 : trois cahiers à 12,50, soit 37,50, moins sa remise de 10 %, donc 33,75 dirhams. La remise vient de sa fiche client, au moment de l’affichage.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Le panier est un pense-bête “3 cahiers”, pas une étiquette de prix : le prix, on le lit en caisse. »</li><li><b>Montrer</b> Le commentaire du code, puis le calcul de la capture : 3 × 12,50 = 37,50, moins 10 %, soit 33,75 DH.</li><li><b>Attention</b> La session est une mémoire côté serveur ; le navigateur ne garde qu’un cookie qui l’identifie.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Services/Cart.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>[product_id =&gt; quantity]</code></td><td>Structure du panier : un tableau associatif, identifiant → quantité.</td><td>Aucune donnée de prix ne transite par le navigateur.</td></tr>
+            <tr><td><code>set(int $productId, int $quantity): void</code></td><td>Types stricts : les deux paramètres doivent être des entiers.</td><td>Une quantité « abc » ne peut pas atteindre le panier.</td></tr>
+            <tr><td><code>if ($quantity &lt;= 0) { unset($items[$productId]); }</code></td><td>Quantité nulle ou négative : on retire la ligne.</td><td>Mettre 0 ou cliquer sur la croix vide la ligne.</td></tr>
+            <tr><td><code>session([self::KEY =&gt; $items]);</code></td><td>Réécrit le panier dans la session sous une clé constante.</td><td>Le panier survit au changement de page et à la connexion.</td></tr>
+        </tbody></table>
+        <p class="file">Ailleurs (non affiché) : CartController@store, Cart::summary</p>
+        <table><tbody>
+            <tr><td><code>if ($newQuantity &gt; $product-&gt;stock) {…}</code></td><td>Quantité déjà au panier + quantité demandée comparée au stock.</td><td>« Stock insuffisant : il reste 2 exemplaire(s) de « Étiqueteuse portable ». »</td></tr>
+            <tr><td><code>$request-&gt;expectsJson() ? response()-&gt;json(…, 422) : back()-&gt;with('error', …)</code></td><td>Réponse JSON pour le JavaScript, redirection sinon.</td><td>Le bouton « Ajouter » fonctionne avec ou sans JavaScript.</td></tr>
+            <tr><td><code>Auth::user()?-&gt;client?-&gt;special_discount ?? 0</code></td><td>Remise du client connecté, 0 pour un visiteur.</td><td>Visiteur : 37,50 DH ; Khadija connectée : 33,75 DH.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Pour profiter de sa remise et commander, il faut un compte. »</p>
+</article>
+
+<article class="s" id="s26" data-slide="26" data-min="2" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">26</span><div class="head"><p class="meta">Partie 6 · Comptes</p><h2>S’inscrire crée deux enregistrements</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Une inscription crée une fiche client et un compte, ensemble ou pas du tout ; le rôle ne vient jamais du formulaire.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Quand quelqu’un s’inscrit, l’application crée deux enregistrements : la fiche client, avec les données du sujet, et le compte de connexion relié à cette fiche.</p>
+        <p><span class="cue">DB::transaction</span> Les deux sont créés dans une transaction : soit les deux existent, soit aucun. On ne peut pas se retrouver avec un compte sans fiche client si quelque chose échoue au milieu.</p>
+        <p>Le nouveau client reçoit le type par défaut, « particulier », et une remise de zéro. Seul l’administrateur pourra les changer ensuite.</p>
+        <p>Un détail de sécurité : le rôle et le <code>client_id</code> sont posés à la main dans le code, ils ne viennent jamais du formulaire. Un formulaire trafiqué ne peut donc pas créer un compte administrateur.</p>
+        <p><span class="cue">capture</span> À droite, le formulaire avec des erreurs : un e-mail invalide, un mot de passe trop faible. Les messages s’affichent sous chaque champ, et les règles du mot de passe se cochent en direct pendant la saisie.</p>
+        <p><span class="cue">code de connexion</span> Pour la connexion, <code>Auth::attempt</code> compare le mot de passe saisi au mot de passe haché en base. Puis <code>regenerate</code> change l’identifiant de session : si quelqu’un avait volé l’ancien identifiant, il ne sert plus à rien. Et le contenu de la session, donc le panier, est conservé.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> Pour <code>regenerate</code> : « on change la serrure en entrant, mais on garde ses affaires : le panier reste. »</li><li><b>Montrer</b> <code>DB::transaction</code>, puis les lignes où le rôle et le <code>client_id</code> sont posés dans le code, puis la capture des erreurs.</li><li><b>Attention</b> On ne déchiffre jamais un mot de passe : <code>Auth::attempt</code> compare la saisie au hachage.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/Auth/RegisterController.php · LoginController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>DB::transaction(function () use ($data) {…})</code></td><td>Exécute le bloc dans une transaction ; une exception annule toutes les écritures. <code>use</code> donne accès à <code>$data</code> dans la fonction.</td><td>Jamais de compte sans fiche client, ni l’inverse.</td></tr>
+            <tr><td><code>'type' =&gt; Client::DEFAULT_TYPE, 'special_discount' =&gt; 0</code></td><td>Valeurs imposées par le code, pas par le formulaire.</td><td>Un nouveau client ne peut pas s’attribuer une remise.</td></tr>
+            <tr><td><code>$user-&gt;role = User::ROLE_CUSTOMER;</code></td><td>Le rôle est affecté directement, il n’est pas « fillable » (pas d’affectation de masse).</td><td>Impossible de devenir administrateur en ajoutant un champ <code>role</code> au formulaire.</td></tr>
+            <tr><td><code>$user-&gt;client_id = $client-&gt;id;</code></td><td>Relie le compte à la fiche créée juste avant.</td><td>Le client retrouvera ses commandes, sa remise et ses données.</td></tr>
+            <tr><td><code>Auth::attempt($credentials, $request-&gt;boolean('remember'))</code></td><td>Vérifie e-mail et mot de passe (comparaison avec le hachage) ; option « se souvenir de moi ».</td><td>Connexion, ou retour au formulaire avec une erreur.</td></tr>
+            <tr><td><code>$request-&gt;session()-&gt;regenerate();</code></td><td>Nouvel identifiant de session après connexion, données conservées.</td><td>Protège contre la fixation de session ; le panier du visiteur est gardé.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Le client est connecté, son panier est prêt : il valide sa commande. »</p>
+</article>
+
+<article class="s" id="s27" data-slide="27" data-min="1.5" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">27</span><div class="head"><p class="meta">Partie 6 · Commande</p><h2>Vérifier et confirmer</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le contrôleur valide puis délègue ; deux issues : la commande confirmée, ou une <code>CheckoutException</code> sans rien enregistrer.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici le contrôleur de la commande. Il est volontairement court.</p>
+        <p><span class="cue">validate</span> D’abord, il valide deux champs. La condition de paiement est obligatoire et doit être l’une des valeurs prévues, LIV ou T30. Le jeton de commande doit être un identifiant unique au format UUID. J’ai donné un message clair pour l’oubli de la condition de paiement. <span class="cue">capture</span> Et c’est exactement ce que montre la capture : si je confirme sans choisir, le serveur répond « Choisissez une condition de paiement ».</p>
+        <p><span class="cue">try</span> Ensuite, tout le travail est délégué au service <code>OrderService</code>, avec le client, le contenu du panier, la condition de paiement et le jeton.</p>
+        <p><span class="cue">carte du bas</span> Deux issues possibles. En cas d’échec, panier vide, produit retiré ou stock insuffisant, le service lance une exception propre au projet, <code>CheckoutException</code>. Rien n’est enregistré, et le client revient au panier avec le message. En cas de succès, le panier est vidé et la page de la commande s’ouvre avec « Merci, votre commande est confirmée ».</p>
+        <p>Ce qui se passe à l’intérieur du service, je le détaille en partie 8, parce que c’est là que se trouvent les règles les plus délicates.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> <code>validate</code> → le message sur la capture → <code>try</code> → les deux issues sur la carte du bas.</li><li><b>Attention</b> Ne pas entrer dans le service ici : le dire, « je l’ouvre en partie 8 ».</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/CheckoutController.php · store()</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>Rule::in(array_keys(Order::PAYMENT_TERMS))</code></td><td>La valeur doit être une clé du tableau <code>PAYMENT_TERMS</code> du modèle : LIV ou T30.</td><td>Une condition inventée dans la requête est refusée.</td></tr>
+            <tr><td><code>'checkout_token' =&gt; ['required', 'uuid']</code></td><td>Jeton aléatoire placé dans le formulaire à l’affichage.</td><td>Sert à empêcher les commandes en double (diapositive 43).</td></tr>
+            <tr><td><code>'payment_terms.required' =&gt; 'Choisissez…'</code></td><td>Message personnalisé pour la règle <code>required</code> de ce champ.</td><td>Message affiché sous le choix de paiement (capture).</td></tr>
+            <tr><td><code>$orders-&gt;placeOrder($request-&gt;user()-&gt;client, $cart-&gt;items(), …)</code></td><td>Appel du service ; <code>$orders</code> est injecté par Laravel.</td><td>Toute la logique de commande reste dans un seul fichier, testable.</td></tr>
+            <tr><td><code>catch (CheckoutException $e) { return redirect()-&gt;route('cart.index')-&gt;with('error', $e-&gt;getMessage()); }</code></td><td>Attrape l’erreur métier et redirige vers le panier avec un message « flash » (affiché une fois).</td><td>« Stock insuffisant pour … (disponible : 2). » s’affiche dans le panier.</td></tr>
+            <tr><td><code>$cart-&gt;clear();</code></td><td>Vide la session du panier, seulement après le succès.</td><td>Le panier n’est jamais perdu si la commande échoue.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « La commande est passée. Que peut faire le client ensuite ? »</p>
+</article>
+
+<article class="s" id="s28" data-slide="28" data-min="1.5" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">28</span><div class="head"><p class="meta">Partie 6 · Après la commande</p><h2>Historique, suivi, PDF et annulation</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Suivi, PDF et annulation ; annuler n’est permis que pour sa propre commande, encore en attente.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Après la commande, le client retrouve tout dans « Mes commandes ». Le suivi montre les quatre étapes : en attente, en préparation, expédiée, livrée. Il peut télécharger un vrai PDF, fabriqué avec dompdf, ou une version imprimable.</p>
+        <p>Il peut aussi annuler, mais <strong>seulement</strong> tant que la commande est en attente. <span class="cue">code</span> Voici la méthode d’annulation. La première ligne, <code>Gate::authorize</code>, demande à la policy : « cet utilisateur a-t-il le droit d’annuler cette commande ? ». La réponse est oui seulement si c’est sa commande et qu’elle est encore en attente. Sinon, erreur 403.</p>
+        <p>Si c’est autorisé, le service change le statut en « annulée » et remet les articles en stock, une seule fois. Puis on revient à la page précédente avec un message de confirmation.</p>
+        <p><span class="cue">capture</span> En bas, la commande Com-000002, déjà expédiée : il ne reste que « Télécharger le PDF » et « Imprimer ». Le bouton « Annuler » n’apparaît plus, parce que la vue pose la même question à la policy avant de l’afficher.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « La policy, c’est le règlement intérieur : le contrôleur le consulte avant d’agir, la vue le consulte avant d’afficher le bouton. »</li><li><b>Montrer</b> <code>Gate::authorize</code>, puis la capture de Com-000002 où le bouton « Annuler » a disparu.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/OrderController.php · cancel()</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>cancel(Order $order, OrderService $orders)</code></td><td>La commande est trouvée par la route (par son numéro) ; le service est injecté.</td><td>Aucune recherche manuelle de la commande.</td></tr>
+            <tr><td><code>Gate::authorize('cancel', $order);</code></td><td>Appelle <code>OrderPolicy::cancel</code> : même client <em>et</em> commande annulable (en attente). Sinon, exception 403.</td><td>Impossible d’annuler la commande d’un autre ou une commande expédiée, même en forgeant la requête.</td></tr>
+            <tr><td><code>$orders-&gt;changeStatus($order, 'cancelled');</code></td><td>Passe par la machine à états ; pour une annulation, remet le stock dans une transaction, une seule fois grâce à <code>stock_restored_at</code>.</td><td>Le stock du cahier revient à sa valeur d’avant la commande.</td></tr>
+            <tr><td><code>return back()-&gt;with('success', "La commande {$order-&gt;number} a été annulée. …");</code></td><td>Retour à la page précédente avec un message flash ; <code>{$order-&gt;number}</code> insère le numéro dans le texte.</td><td>Bandeau vert : « La commande Com-000018 a été annulée. Les articles ont été remis en stock. »</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Dernier bloc de l’espace client : favoris, profil et “Mes données”. »</p>
+</article>
+
+<article class="s" id="s29" data-slide="29" data-min="1" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">29</span><div class="head"><p class="meta">Partie 6 · Espace client</p><h2>Favoris, profil, « Mes données »</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Favoris, profil, « Mes données » : chaque requête part du <code>client_id</code> de la personne connectée.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Trois fonctions pour finir. Les favoris : un bouton en forme de cœur ajoute ou retire le produit, grâce à la méthode <code>toggle</code> sur la table <code>favorites</code>.</p>
+        <p>Le profil : le client modifie son nom, son e-mail, son adresse et son mot de passe. Il voit son type de client et sa remise, mais il ne peut pas les modifier : seule l’adresse est recopiée vers sa fiche client, la remise ne vient jamais du formulaire.</p>
+        <p>« Mes données » répond à une idée simple : un client doit pouvoir récupérer ce que la boutique sait de lui. <span class="cue">capture</span> Son profil, ses commandes, ses lignes de commande et ses favoris, chacun en CSV, en Excel ou en PDF, plus un rapport PDF complet, un classeur Excel et une archive ZIP.</p>
+        <p>Le point technique à retenir : chaque requête part du <code>client_id</code> de l’utilisateur connecté. Un client ne peut donc jamais télécharger les commandes d’un autre.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> La capture « Mes données » : quatre jeux de données, trois formats, plus le rapport, le classeur et l’archive.</li><li><b>Attention</b> Le client voit sa remise mais ne peut pas la modifier : elle ne vient jamais du formulaire.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Assez d’explications : je vous montre tout ce parcours en direct. »</p>
+</article>
+
+<article class="s demo" id="s30" data-slide="30" data-min="10" data-part-name="Partie 6 · Côté client">
+    <header><span class="n">30</span><div class="head"><p class="meta">Partie 6 · Démonstration en direct</p><h2>Le parcours d’un client</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Montrer en vrai ce qui vient d’être expliqué, en nommant le fichier responsable à chaque étape.</p>
+    <section class="say"><h3>À dire en ouvrant</h3>
+        <p><span class="cue">Alt+Tab vers le navigateur, déconnecté</span> Je passe maintenant sur l’application, qui tourne sur ma machine avec les données de démonstration. Je vais jouer un visiteur, puis la cliente Khadija. À chaque étape, je vous dis quel fichier a produit ce que vous voyez.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Méthode</b> Pour chaque étape : je l’annonce, je la fais, j’attends que l’écran change, puis je dis la phrase « À dire ».</li><li><b>Rythme</b> Décrire à voix haute ce que je fais (« je clique sur… ») pour éviter les silences ; ne pas parler en tapant le mot de passe.</li><li><b>Si ça bloque</b> Rester calme et le dire simplement ; le Plan B est prêt (diapositives 52 à 54).</li></ul></section>
+    <h3 style="color:var(--green)">Déroulé (fiche complète : docs/demo-deroule.md)</h3>
+    <ol class="steps">
+        <li><span class="do">Taper « cahier » dans la recherche. Puis « Réinitialiser », cocher Bureautique et « en stock », trier par prix croissant.</span><span class="see">Attendu : 2 produits pour « cahier », puis la liste Bureautique du moins cher au plus cher ; l’adresse contient <code>?family=BU…</code></span><span class="tell">« Regardez l’adresse : les filtres y sont écrits. C’est la portée <code>scopeFilter</code> que je vous ai montrée, appelée par <code>CatalogController@index</code>. »</span></li>
+        <li><span class="do">Ouvrir Pr-000015 (étiqueteuse, 349 DH, 2 en stock). Mettre 2, « Ajouter au panier ». Puis « Ajouter » encore une fois.</span><span class="see">Attendu : premier ajout accepté ; le second refusé : « Stock insuffisant : il reste 2 exemplaire(s)… ».</span><span class="tell">« Le serveur additionne ce qui est déjà au panier et ce que je demande : 3 dépasse le stock de 2. C’est la vérification de <code>CartController@store</code>. »</span></li>
+        <li><span class="do">Aller au panier, retirer l’étiqueteuse (×). Ajouter 3 × Pr-000002 (cahier 96 pages, 12,50 DH).</span><span class="see">Attendu : 37,50 DH, pas de remise, bouton « Se connecter pour commander ».</span><span class="tell">« En visiteur, pas de remise : le total vient de <code>Cart::summary</code>, avec des prix relus en base. »</span></li>
+        <li><span class="do">« Se connecter pour commander » → <code>client@larashop.test</code> / <code>password</code>. Revenir au panier.</span><span class="see">Attendu : panier conservé, remise 10 % (3,75 DH), total 33,75 DH.</span><span class="tell">« Je suis connectée : la session a changé d’identifiant, mais le panier est resté. Et la remise de 10 % de Khadija s’applique. »</span></li>
+        <li><span class="do">« Passer la commande ». Confirmer sans choisir de condition. Puis choisir « À 30 jours » et confirmer.</span><span class="see">Attendu : d’abord « Choisissez une condition de paiement. » ; puis « Merci, votre commande est confirmée », Com-000018.</span><span class="tell">« La validation du serveur a refusé le formulaire incomplet. La commande est créée par <code>OrderService::placeOrder</code>, dans une transaction. »</span></li>
+        <li><span class="do">Sur la commande : montrer le suivi, télécharger le PDF. Puis « Annuler la commande » et confirmer.</span><span class="see">Attendu : PDF téléchargé ; statut « Annulée » ; stock du cahier revenu (200).</span><span class="tell">« L’annulation est autorisée parce que la commande est à moi et en attente : c’est la policy. Le service a remis le stock. »</span></li>
+        <li><span class="do">Menu compte → « Mes données » → Commandes en Excel. Puis taper <code>/admin</code> dans l’adresse. Se déconnecter.</span><span class="see">Attendu : fichier <code>mes-donnees-commandes.xlsx</code> ; page 403 « Accès réservé aux administrateurs. »</span><span class="tell">« Un client qui tape l’adresse de l’administration est arrêté par le middleware <code>admin</code> avant même le contrôleur. »</span></li>
+    </ol>
+    <p class="watch"><b>Si ça bloque :</b> serveur muet → relancer <code>php artisan serve</code> ; sinon <kbd>Fin</kbd> puis <kbd>←</kbd> : diapositives 52–53. « 419 page expirée » → recharger la page. Numéro différent de Com-000018 → la base n’a pas été remise à zéro, je le dis simplement.</p>
+    <p class="next"><b>Transition →</b> « Tout ce que vous venez de voir, l’administrateur le voit de l’autre côté. » <span class="cue">Alt+Tab vers le diaporama</span></p>
+</article>
+
+<p class="part">Partie 7 · Côté administrateur — 18 min, dont 9 de démonstration</p>
+
+<article class="s" id="s31" data-slide="31" data-min="1.5" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">31</span><div class="head"><p class="meta">Partie 7 · Tableau de bord</p><h2>L’essentiel en un écran</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le tableau de bord : chaque compteur est une seule requête SQL, un <code>COUNT</code> ou un <code>SUM</code>.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Passons de l’autre côté. Quand l’administrateur se connecte, il arrive sur le tableau de bord. <span class="cue">capture</span> En haut, les compteurs : nombre de commandes, commandes en attente, chiffre d’affaires, clients actifs, produits en vente, fournisseurs. En dessous, les commandes récentes, et à droite les produits en stock faible.</p>
+        <p><span class="cue">code</span> Chaque compteur est une seule requête : Eloquent la traduit en <code>COUNT</code> ou en <code>SUM</code> SQL. Les clients et fournisseurs comptés sont ceux qui ne sont pas archivés. Les produits comptés sont ceux disponibles à la vente. Et le chiffre d’affaires additionne le total de toutes les commandes qui ne sont pas annulées, y compris celles encore en attente : j’y reviendrai dans les limites.</p>
+        <p>La liste « stock faible » utilise une autre portée, <code>lowStock</code> : un produit y apparaît quand son stock est inférieur ou égal à son propre seuil d’alerte, que l’administrateur choisit produit par produit.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Les compteurs sur la capture, puis la ligne de code correspondante.</li><li><b>Attention</b> Le chiffre d’affaires compte toutes les commandes non annulées, y compris celles en attente : c’est une limite reconnue à la diapositive 48. Le « stock faible » dépend du seuil propre à chaque produit.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/Admin/DashboardController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>Client::whereNull('archived_at')-&gt;count()</code></td><td><code>SELECT COUNT(*) FROM clients WHERE archived_at IS NULL</code>.</td><td>Compteur « clients actifs ».</td></tr>
+            <tr><td><code>Product::available()-&gt;count()</code></td><td>Réutilise la portée « visible et non archivé ».</td><td>Compteur « produits en vente », cohérent avec le catalogue.</td></tr>
+            <tr><td><code>Order::where('status', 'pending')-&gt;count()</code></td><td>Commandes au statut « en attente ».</td><td>Ce qu’il reste à traiter.</td></tr>
+            <tr><td><code>Order::where('status', '!=', 'cancelled')-&gt;sum('total')</code></td><td>Somme SQL des totaux, commandes annulées exclues.</td><td>« Chiffre d’affaires (hors annulées) ».</td></tr>
+            <tr><td><code>whereColumn('stock', '&lt;=', 'low_stock_threshold')</code> (portée <code>lowStock</code>)</td><td>Compare deux colonnes de la même ligne.</td><td>Liste « Stock faible », avec un seuil propre à chaque produit.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Le chiffre d’affaires, c’est de l’argent encaissé ?</dt><dd>Non. Il inclut les commandes encore en attente : c’est un montant commandé, pas encaissé. Je le cite d’ailleurs dans les limites (diapositive 48).</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « L’essentiel du travail de l’administrateur, c’est gérer des listes : clients, fournisseurs, produits. Elles suivent toutes le même patron. »</p>
+</article>
+
+<article class="s" id="s32" data-slide="32" data-min="2" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">32</span><div class="head"><p class="meta">Partie 7 · Un seul patron</p><h2>CRUD : une ligne, six routes, plus « restaurer »</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b><code>Route::resource</code> crée toutes les routes d’un CRUD en une ligne ; j’y ajoute « restaurer ».</p>
+    <section class="say"><h3>À dire</h3>
+        <p>CRUD veut dire <em>Create, Read, Update, Delete</em> : créer, lire, modifier, supprimer. C’est ce que fait l’administrateur sur les clients, les fournisseurs et les produits.</p>
+        <p><span class="cue">code</span> Dans les routes, une seule instruction, <code>Route::resource</code>, crée d’un coup toutes les routes standard. J’en retire la page de détail avec <code>except('show')</code>, parce que la liste et le formulaire suffisent. J’ajoute une route à la main : « restaurer », pour faire revenir un élément archivé.</p>
+        <p><span class="cue">tableau</span> Le tableau montre ce que cela donne : <code>index</code> affiche la liste filtrée et paginée ; <code>create</code> et <code>edit</code> affichent le formulaire, vide ou rempli ; <code>store</code> et <code>update</code> valident puis enregistrent ; <code>destroy</code> supprime ou archive, et <code>restore</code> restaure.</p>
+        <p>Les trois contrôleurs suivent exactement ce patron. Je l’explique donc une fois, et la diapositive suivante montre seulement ce qui change d’une entité à l’autre.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « C’est un formulaire administratif type : on l’a conçu une fois, et il sert pour les clients, les fournisseurs et les produits. »</li><li><b>Montrer</b> La ligne <code>resource</code>, puis le tableau des méthodes.</li><li><b>Attention</b> <code>create</code> et <code>edit</code> affichent le formulaire ; <code>store</code> et <code>update</code> enregistrent.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">routes/web.php (groupe admin)</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>Route::resource('produits', Admin\ProductController::class)</code></td><td>Génère les routes index, create, store, edit, update, destroy (et show).</td><td>Toutes les pages de gestion des produits avec une ligne.</td></tr>
+            <tr><td><code>-&gt;parameters(['produits' =&gt; 'product'])</code></td><td>L’adresse est en français (<code>/produits/{product}</code>), mais le paramètre garde le nom du modèle.</td><td>Laravel injecte bien un objet <code>Product</code> dans le contrôleur.</td></tr>
+            <tr><td><code>-&gt;names('products')-&gt;except('show')</code></td><td>Noms de routes en anglais (<code>admin.products.index</code>…) ; pas de page de détail.</td><td>Code cohérent, une route inutile en moins.</td></tr>
+            <tr><td><code>Route::patch('produits/{product}/restaurer', [..., 'restore'])</code></td><td>Route supplémentaire en PATCH (modification partielle).</td><td>Bouton « Restaurer » dans le filtre « Archivés ».</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Comment un formulaire HTML envoie-t-il un PUT ou un DELETE ?</dt><dd>Les navigateurs ne savent envoyer que GET et POST. Le formulaire envoie un POST avec <code>@method('PUT')</code>, un champ caché que Laravel lit pour retrouver la vraie méthode.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Même patron, mais chaque entité a ses particularités. »</p>
+</article>
+
+<article class="s" id="s33" data-slide="33" data-min="1.5" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">33</span><div class="head"><p class="meta">Partie 7 · Ce qui change</p><h2>Clients, fournisseurs, produits : les différences</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Même patron pour les trois entités ; seules changent la validation, les champs et la règle d’archivage.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Ce tableau compare les trois entités.</p>
+        <p><span class="cue">ligne Validation</span> La validation : clients et produits ont une classe dédiée, une Form Request, parce qu’ils ont beaucoup de règles. Pour les fournisseurs, deux champs seulement : les règles sont directement dans le contrôleur.</p>
+        <p><span class="cue">ligne Champs</span> Les champs propres : le client a un type parmi cinq, secteur public, particulier, profession libérale, association ou divers, et une remise de 0 à 100 %. Le produit a le plus de champs : prix, famille, fournisseur, stock, seuil d’alerte, image et visibilité.</p>
+        <p><span class="cue">ligne Supprimer</span> La règle de suppression est la même partout : si l’élément est utilisé par l’historique, on l’archive ; sinon on le supprime vraiment. Un client avec des commandes ou un compte est archivé. Un fournisseur qui fournit au moins un produit est archivé. Un produit présent dans une commande est archivé.</p>
+        <p><span class="cue">dernière ligne</span> Enfin, modifier la remise d’un client ou le prix d’un produit ne touche que les commandes futures. Les anciennes commandes ont copié le prix et le taux au moment de la validation.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Lire le tableau par lignes, pas par colonnes : une différence à la fois.</li><li><b>Attention</b> Résumer la règle commune en une phrase : « utilisé par l’historique, on archive ; sinon, on supprime vraiment ».</li></ul></section>
+    <p class="next"><b>Transition →</b> « Regardons de plus près le formulaire le plus riche, celui des produits. »</p>
+</article>
+
+<article class="s" id="s34" data-slide="34" data-min="1.5" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">34</span><div class="head"><p class="meta">Partie 7 · Produits</p><h2>Prix, stock, image et visibilité</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>La Form Request nettoie la saisie, puis la valide, avant même d’entrer dans le contrôleur.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le formulaire produit est validé par une Form Request : une classe dédiée que Laravel exécute avant même d’entrer dans le contrôleur.</p>
+        <p><span class="cue">prepareForValidation</span> Avant de valider, elle nettoie la saisie. En France et au Maroc, on écrit « 12,50 » avec une virgule : elle la remplace par un point. Et une case à cocher décochée n’envoie rien du tout : elle transforme cette absence en « faux », pour la visibilité.</p>
+        <p><span class="cue">règles</span> Ensuite les règles. Le prix doit être un nombre positif, avec au plus deux décimales. Le fournisseur doit exister et ne pas être archivé : on ne peut pas créer un produit chez un fournisseur archivé. L’image est facultative, mais si elle est envoyée, ce doit être une vraie image JPG, PNG ou WebP, avec une taille maximale.</p>
+        <p><span class="cue">capture</span> Sur la capture, j’ai tapé « abc » comme prix : le formulaire revient avec mes saisies conservées et le message sous le champ, « Le prix doit être un nombre avec au plus 2 décimales ».</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Un guichet qui remet le dossier en ordre (la virgule devient un point, la case vide devient “non”) avant de le vérifier. »</li><li><b>Montrer</b> <code>prepareForValidation</code>, puis la capture avec le prix « abc ».</li><li><b>Attention</b> Le fournisseur doit exister et ne pas être archivé.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Requests/ProductRequest.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>prepareForValidation(): void</code></td><td>Méthode appelée par Laravel juste avant les règles.</td><td>Les données sont normalisées avant d’être vérifiées.</td></tr>
+            <tr><td><code>str_replace(',', '.', trim($this-&gt;unit_price))</code> + <code>merge</code></td><td>Retire les espaces et remplace la virgule par un point, puis réinjecte la valeur dans la requête.</td><td>« 4,50 » est accepté et enregistré comme 4.50.</td></tr>
+            <tr><td><code>'is_listed' =&gt; $this-&gt;boolean('is_listed')</code></td><td>Convertit « on », « 1 » ou absent en vrai/faux.</td><td>Décocher « visible » masque bien le produit.</td></tr>
+            <tr><td><code>'regex:/^\d{1,8}(\.\d{1,2})?$/', 'numeric', 'gt:0'</code></td><td>1 à 8 chiffres, éventuellement un point et 1 ou 2 décimales ; numérique ; strictement positif.</td><td>« abc », « -3 » ou « 12,555 » sont refusés.</td></tr>
+            <tr><td><code>Rule::exists('suppliers', 'id')-&gt;whereNull('archived_at')</code></td><td>Le fournisseur doit exister en base et ne pas être archivé.</td><td>Même en forgeant la requête, impossible de rattacher un produit à un fournisseur archivé.</td></tr>
+            <tr><td><code>'image' =&gt; ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::maxImageKb()]</code></td><td>Facultative ; vraie image ; extensions autorisées ; taille maximale en kilo-octets (configurable).</td><td>Un PDF renommé en .jpg ou un fichier trop lourd est refusé.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Où sont stockées les images ?</dt><dd>Dans <code>storage/app/public/products</code>, servies par l’adresse <code>/storage/…</code> ; c’est pourquoi l’installation demande <code>php artisan storage:link</code>.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Après les produits, les commandes : l’administrateur les fait avancer étape par étape. »</p>
+</article>
+
+<article class="s" id="s35" data-slide="35" data-min="1.5" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">35</span><div class="head"><p class="meta">Partie 7 · Commandes</p><h2>Un parcours, des étapes autorisées</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le statut suit une machine à états : il ne recule jamais, et le serveur refuse toute transition non prévue.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Une précision d’abord : le statut d’une commande, c’est où elle en est, préparation, expédition, livraison. Ce n’est pas la condition de paiement, LIV ou T30, qui ne change pas.</p>
+        <p><span class="cue">premier code</span> Les changements de statut autorisés sont écrits dans un tableau, <code>NEXT_STATUSES</code>. Une commande en attente peut passer en préparation ou être annulée. En préparation, elle peut être expédiée ou annulée. Expédiée, elle ne peut plus que devenir livrée. Et « livrée » et « annulée » sont des états finaux : plus rien n’est possible. C’est une petite machine à états : le statut ne recule jamais.</p>
+        <p><span class="cue">capture</span> L’interface en tient compte : pour Com-000017, en attente, la liste ne propose que « En préparation » et « Annulée ».</p>
+        <p><span class="cue">second code</span> Mais l’interface ne suffit pas. Le contrôleur vérifie le droit avec la policy, valide que le statut existe, puis appelle le service. Et le service refuse toute transition qui n’est pas dans le tableau, même si quelqu’un forge la requête à la main. Le message est alors « Impossible de passer de… à… ».</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Comme le suivi d’un colis : en attente, en préparation, expédié, livré. On ne “dé-livre” pas un colis. »</li><li><b>Montrer</b> <code>NEXT_STATUSES</code> ligne par ligne, puis la capture où seuls deux choix sont proposés.</li><li><b>Attention</b> Le statut n’est pas la condition de paiement : le dire dès la première phrase.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Models/Order.php · app/Http/Controllers/Admin/OrderController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>public const NEXT_STATUSES = [...]</code></td><td>Constante de classe : pour chaque statut, la liste des statuts suivants permis.</td><td>Une seule source de vérité pour la liste déroulante et pour le service.</td></tr>
+            <tr><td><code>'shipped' =&gt; ['delivered'], 'delivered' =&gt; [], 'cancelled' =&gt; []</code></td><td>Après l’expédition, plus d’annulation ; livrée et annulée sont finales.</td><td>Une commande expédiée ne peut plus être annulée, ni par l’admin ni par le client.</td></tr>
+            <tr><td><code>Gate::authorize('updateStatus', $order);</code></td><td>Demande à la policy si l’utilisateur peut changer ce statut (réservé à l’admin).</td><td>Deuxième barrière derrière le middleware <code>admin</code>.</td></tr>
+            <tr><td><code>Rule::in(array_keys(Order::STATUSES))</code></td><td>Le statut envoyé doit être un statut connu.</td><td>Une valeur inventée est refusée par la validation.</td></tr>
+            <tr><td><code>$orders-&gt;changeStatus($order, $data['status']);</code></td><td>Le service vérifie la transition avec <code>NEXT_STATUSES</code>, puis met à jour dans une transaction (et remet le stock si annulation).</td><td>« Impossible de passer de « Expédiée » à « Annulée ». » si la transition est interdite.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Peut-on filtrer les commandes ?</dt><dd>Oui : par numéro ou client, statut, condition de paiement et période.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Dernière fonction d’administration : sortir les données de l’application. »</p>
+</article>
+
+<article class="s" id="s36" data-slide="36" data-min="1" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">36</span><div class="head"><p class="meta">Partie 7 · Exports</p><h2>Un jeu de données, trois formats</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Les données sont préparées une fois, puis écrites en CSV, Excel ou PDF ; les formules sont neutralisées.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Les données sont préparées une seule fois, puis envoyées à trois « imprimeurs » différents : CSV, Excel avec PhpSpreadsheet, ou PDF avec dompdf. <span class="cue">code</span> C’est ce que fait cette instruction <code>match</code>, l’équivalent moderne d’un <code>switch</code> en PHP 8, qui choisit selon le format demandé.</p>
+        <p>Il y a sept jeux de données : clients, fournisseurs, produits, commandes, lignes, favoris et comptes. Depuis une liste, le bouton « Exporter ces résultats » garde les filtres : si j’ai filtré les produits en stock faible, seul ce résultat est exporté. Et l’export complet donne un classeur Excel à sept onglets, ou une archive ZIP de fichiers CSV.</p>
+        <p>Dernier point, de sécurité : une cellule qui commence par égal, plus, moins ou arobase n’est jamais exécutée comme une formule. Sinon, un client qui s’appellerait « =HYPERLINK(…) » pourrait déclencher une action à l’ouverture du fichier dans Excel. C’est une attaque réelle, appelée injection de formules.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Le même texte envoyé à trois imprimantes différentes. »</li><li><b>Montrer</b> Le <code>match</code>, puis l’exemple <code>=HYPERLINK(…)</code>.</li><li><b>Attention</b> « Exporter ces résultats » garde les filtres de la liste.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Controllers/Admin/ExportController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>return match ($format) {…};</code></td><td><code>match</code> compare strictement <code>$format</code> et renvoie la valeur de la branche correspondante (une erreur si aucun cas ne correspond).</td><td>Un seul point de décision pour les trois formats.</td></tr>
+            <tr><td><code>'csv' =&gt; CsvExport::download($fileName, $data)</code></td><td>Fichier CSV UTF-8 téléchargé ; les cellules dangereuses sont neutralisées.</td><td>Ouvrable dans Excel sans risque de formule.</td></tr>
+            <tr><td><code>'xlsx' =&gt; XlsxExport::download(…, $filtersText)</code></td><td>Vrai classeur Excel ; le texte est écrit explicitement comme texte ; les filtres utilisés sont rappelés.</td><td>Montants en nombres, mise en forme, filtres indiqués dans le fichier.</td></tr>
+            <tr><td><code>'pdf' =&gt; PdfExport::report(…)</code></td><td>Rapport imprimable généré par dompdf.</td><td>Document PDF prêt à imprimer ou archiver.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Je vous montre maintenant l’administration en direct. »</p>
+</article>
+
+<article class="s demo" id="s37" data-slide="37" data-min="9" data-part-name="Partie 7 · Côté administrateur">
+    <header><span class="n">37</span><div class="head"><p class="meta">Partie 7 · Démonstration en direct</p><h2>Le parcours de l’administrateur</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Montrer l’autre côté : statuts, validation, archivage, remise refusée, exports.</p>
+    <section class="say"><h3>À dire en ouvrant</h3>
+        <p><span class="cue">Alt+Tab, vérifier que la cliente est déconnectée</span> Je me connecte maintenant en administrateur. Pour ne pas toucher aux commandes de Khadija, je vais travailler sur la commande de Sara, Com-000017, et sur un produit que je crée puis supprime.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Méthode</b> Même rythme que la démonstration client : annoncer, faire, attendre l’écran, dire la phrase.</li><li><b>Attention</b> Dire dès le début que je travaille sur Com-000017 (Sara) et sur un produit créé pour l’occasion : je ne touche pas aux commandes de Khadija.</li><li><b>Si ça bloque</b> Diapositive 54 : le parcours admin en captures.</li></ul></section>
+    <h3 style="color:var(--green)">Déroulé (fiche complète : docs/demo-deroule.md)</h3>
+    <ol class="steps">
+        <li><span class="do">Se connecter <code>admin@larashop.test</code> / <code>password</code>.</span><span class="see">Attendu : tableau de bord, Com-000018 « Annulée » dans les commandes récentes, liste « Stock faible ».</span><span class="tell">« On retrouve la commande que Khadija vient d’annuler. Ces compteurs viennent de <code>DashboardController</code>. »</span></li>
+        <li><span class="do">Commandes → filtre « En attente » → ouvrir Com-000017. Passer à « En préparation », puis à « Expédiée ».</span><span class="see">Attendu : à chaque fois, seuls les statuts permis sont proposés ; après « Expédiée », plus d’annulation.</span><span class="tell">« La liste ne propose que ce que permet <code>NEXT_STATUSES</code>. Après l’expédition, il ne reste que “Livrée”. »</span></li>
+        <li><span class="do">Produits → Nouveau. Prix « abc » → Enregistrer. Puis « Taille-crayon métal », prix 4,50, famille Fourniture, un fournisseur, stock 20 → Enregistrer.</span><span class="see">Attendu : d’abord « Le prix doit être un nombre avec au plus 2 décimales (ex. 12,50). », saisies conservées ; puis produit créé, code Pr-000031.</span><span class="tell">« La virgule a été acceptée grâce à <code>prepareForValidation</code>, et le code Pr-000031 a été généré par le trait <code>HasBusinessCode</code>. »</span></li>
+        <li><span class="do">Supprimer ce nouveau produit. Puis supprimer Pr-000001 (ramette). Filtre « Archivés » → « Restaurer » Pr-000001.</span><span class="see">Attendu : le nouveau produit est vraiment supprimé ; Pr-000001 est archivé (« il figure dans des commandes »), puis restauré.</span><span class="tell">« Même bouton, deux résultats : sans historique, on supprime ; avec historique, on archive. C’est le trait <code>Archivable</code>. »</span></li>
+        <li><span class="do">Clients → modifier Cli-000001 : remise 150 → Enregistrer. Puis « Annuler ».</span><span class="see">Attendu : le navigateur bloque (champ limité à 100).</span><span class="tell">« Le navigateur bloque, mais ce n’est qu’un confort : le serveur vérifie aussi avec <code>between:0,100</code> dans <code>ClientRequest</code>. » <span class="cue">si besoin : capture Plan B diapositive 54, « Remise 150 refusée par le serveur »</span></span></li>
+        <li><span class="do">Produits → filtre « Stock faible » → « Exporter ces résultats » → Excel. Puis Exports → archive ZIP complète.</span><span class="see">Attendu : classeur avec seulement les produits filtrés ; archive ZIP de CSV.</span><span class="tell">« L’export garde mes filtres. Même jeu de données, autre format : c’est le <code>match</code> de <code>ExportController</code>. »</span></li>
+    </ol>
+    <p class="watch"><b>À éviter :</b> ne pas passer Com-000017 à « Livrée », ne pas modifier le compte <code>client@larashop.test</code>, ne pas tester 10 connexions ratées (blocage d’une minute), ne jamais lancer <code>migrate:fresh</code> pendant la séance. <b>Si ça bloque :</b> <kbd>Fin</kbd> puis <kbd>←</kbd> : diapositive 54.</p>
+    <p class="next"><b>Transition →</b> « Vous avez vu les deux côtés de l’application. Voyons maintenant comment elle se protège. » <span class="cue">se déconnecter, Alt+Tab vers le diaporama, diapositive 38</span></p>
+</article>
+
+<p class="part">Partie 8 · Sécurité, validation et règles métier — 14 min</p>
+
+<article class="s" id="s38" data-slide="38" data-min="2" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">38</span><div class="head"><p class="meta">Partie 8 · Vue d’ensemble</p><h2>Les protections, et qui les fournit</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Laravel fournit les protections techniques ; les protections propres au métier, je les ai écrites.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Ce tableau résume les menaces et les protections. La dernière colonne est importante : elle dit honnêtement si la protection vient de Laravel ou si je l’ai écrite pour ce projet.</p>
+        <p><span class="cue">lignes Laravel</span> L’injection SQL, c’est quand une saisie modifie la requête SQL : Eloquent envoie toujours les valeurs à part, en paramètres liés. Le XSS, c’est quand quelqu’un enregistre du JavaScript dans un champ pour qu’il s’exécute chez les autres : Blade échappe tout affichage. Le CSRF, c’est quand un autre site pousse le navigateur d’un utilisateur connecté à envoyer un formulaire vers notre site : chaque formulaire contient un jeton que Laravel vérifie. Les mots de passe sont hachés, et la connexion est limitée à 10 essais par minute contre la force brute.</p>
+        <p><span class="cue">lignes projet</span> D’autres protections dépendent du métier, et Laravel ne peut pas les deviner : le contrôle d’accès par rôle et par commande ; le prix trafiqué, impossible puisque le panier ne contient pas de prix et que les totaux sont recalculés côté serveur ; la double commande et le stock négatif ; et les formules dans les exports.</p>
+        <p>Les diapositives suivantes détaillent ces protections du projet.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Laravel fournit les serrures ; c’est moi qui décide qui reçoit quelle clé. »</li><li><b>Montrer</b> La dernière colonne du tableau : Laravel ou projet.</li><li><b>Attention</b> Définir chaque attaque en une phrase avec un exemple, pas plus : le détail vient ensuite.</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Que veut dire « fuite publique refusée » ?</dt><dd>La règle de mot de passe peut refuser un mot de passe déjà apparu dans des fuites connues (<code>uncompromised()</code>). Ce contrôle est activable par configuration et désactivé pendant les tests.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Première protection : refuser les mauvaises données. »</p>
+</article>
+
+<article class="s" id="s39" data-slide="39" data-min="1.5" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">39</span><div class="head"><p class="meta">Partie 8 · Validation</p><h2>Deux façons de valider, un même résultat</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Form Request ou validation dans le contrôleur : même résultat ; seule la validation du serveur fait foi.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Il y a deux façons de valider dans Laravel, et le projet utilise les deux.</p>
+        <p><span class="cue">gauche</span> La Form Request, une classe dédiée, pour les formulaires riches comme celui des clients. Elle a deux méthodes. <code>authorize</code> vérifie que l’utilisateur est administrateur : c’est une deuxième barrière, en plus du middleware. <code>rules</code> liste les règles : le type doit faire partie de la liste des types, et la remise doit être un entier entre 0 et 100. C’est cette règle qui a refusé la remise de 150 pendant la démonstration.</p>
+        <p><span class="cue">droite</span> Pour un petit formulaire, comme celui des fournisseurs, valider directement dans le contrôleur suffit : on valide, et on crée le fournisseur avec les données validées, en une instruction.</p>
+        <p>Dans les deux cas, le résultat est le même : en cas d’échec, retour au formulaire, saisies conservées, message en français sous le champ.</p>
+        <p>Et j’insiste sur la dernière ligne : les contrôles du navigateur, comme <code>required</code> ou <code>max</code> en HTML, aident l’utilisateur, mais ils se contournent en quelques secondes avec les outils de développement. Seule la validation du serveur fait foi.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> <code>authorize</code> et <code>rules</code> à gauche, la ligne du fournisseur à droite ; rappeler la remise de 150 refusée pendant la démonstration.</li><li><b>Attention</b> Question classique du jury : les contrôles HTML se contournent avec les outils de développement du navigateur. Le dire avant qu’on le demande.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Requests/ClientRequest.php · Admin/SupplierController.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>return $this-&gt;user()?-&gt;isAdmin() ?? false;</code></td><td>Autorise la requête seulement pour un administrateur ; <code>false</code> s’il n’y a pas d’utilisateur.</td><td>Sinon : réponse 403 avant toute validation.</td></tr>
+            <tr><td><code>Rule::in(array_keys(Client::TYPES))</code></td><td>Le type doit être une des clés : PU, PA, LI, AS, DI.</td><td>Liste déroulante impossible à contourner.</td></tr>
+            <tr><td><code>'special_discount' =&gt; ['required', 'integer', 'between:0,100']</code></td><td>Entier obligatoire entre 0 et 100 inclus.</td><td>« Le champ remise spéciale doit être compris entre 0 et 100. »</td></tr>
+            <tr><td><code>Supplier::create($request-&gt;validate($this-&gt;rules()))</code></td><td>Valide puis crée avec uniquement les champs validés (affectation de masse protégée).</td><td>Un champ ajouté au formulaire par un tiers est ignoré.</td></tr>
+            <tr><td><code>old()</code> · <code>@error</code></td><td>Dans la vue : <code>old()</code> réaffiche la saisie précédente, <code>@error</code> affiche le message du champ.</td><td>L’utilisateur ne retape pas tout après une erreur.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Valider les données, c’est bien. Encore faut-il savoir qui a le droit d’agir. »</p>
+</article>
+
+<article class="s" id="s40" data-slide="40" data-min="2" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">40</span><div class="head"><p class="meta">Partie 8 · Droits d’accès</p><h2>Middleware pour les pages, policy pour les objets</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le middleware répond « ce type de page ? », la policy répond « cet objet précis ? ».</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Les droits d’accès se jouent à deux niveaux.</p>
+        <p><span class="cue">premier code</span> Le middleware répond à la question : « cette personne peut-elle ouvrir ce <em>type</em> de page ? ». Voici celui de l’administration. Si l’utilisateur n’est pas administrateur, on arrête tout avec une erreur 403 et le message « Accès réservé aux administrateurs ». Sinon, <code>$next($request)</code> veut dire « laisse passer vers la suite ». C’est lui qui a bloqué Khadija quand elle a tapé <code>/admin</code>.</p>
+        <p><span class="cue">second code</span> La policy répond à une question plus fine : « peut-elle agir sur <em>cet objet précis</em> ? ». Pour voir une commande, il faut être administrateur, ou être le client à qui appartient cette commande.</p>
+        <p><span class="cue">capture</span> Sans cette policy, un client connecté pourrait simplement changer le numéro dans l’adresse et lire la commande d’un autre. Ici, Khadija ouvre l’adresse de Com-000017, la commande de Sara : la réponse est une erreur 403.</p>
+        <p>Je précise un détail visible sur la capture : le message affiché, « This action is unauthorized », est le message par défaut de Laravel quand une policy refuse. Il est en anglais ; le traduire serait une petite amélioration.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Le badge ouvre l’étage (middleware) ; la clé n’ouvre que son propre bureau (policy). »</li><li><b>Montrer</b> <code>$next($request)</code>, puis la policy <code>view</code>, puis la capture de l’erreur 403.</li><li><b>Attention</b> Dire franchement que le message 403 est en anglais : c’est le texte par défaut de Laravel.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Http/Middleware/EnsureUserIsAdmin.php · app/Policies/OrderPolicy.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>handle(Request $request, Closure $next): Response</code></td><td>Méthode appelée pour chaque requête du groupe admin ; <code>$next</code> représente la suite du traitement.</td><td>S’applique à toutes les pages <code>/admin</code> en une fois.</td></tr>
+            <tr><td><code>abort_unless($request-&gt;user()?-&gt;isAdmin(), 403, 'Accès réservé…')</code></td><td>Arrête avec 403 sauf si l’utilisateur est admin.</td><td>Page 403 « Accès réservé aux administrateurs. »</td></tr>
+            <tr><td><code>return $next($request);</code></td><td>Passe la requête au middleware suivant puis au contrôleur.</td><td>L’administrateur accède normalement à la page.</td></tr>
+            <tr><td><code>$user-&gt;isAdmin() || (…)</code></td><td>L’administrateur voit toutes les commandes.</td><td>Accès complet dans l’administration.</td></tr>
+            <tr><td><code>$user-&gt;client_id !== null &amp;&amp; $user-&gt;client_id === $order-&gt;client_id</code></td><td>Le compte a une fiche client <em>et</em> c’est celle de la commande ; <code>===</code> compare valeur et type.</td><td>Un client ne voit que ses propres commandes ; sinon 403 « This action is unauthorized. »</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Est-ce testé ?</dt><dd>Oui : <code>test_customer_cannot_open_another_customers_order_by_url</code> vérifie exactement ce cas.</dd>
+        <dt>Pourquoi vérifier <code>client_id !== null</code> ?</dt><dd>Sans cela, un compte sans fiche client (null) pourrait être comparé à une commande dont le client est null. La condition ferme cette porte.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Côté affichage, Blade apporte deux protections automatiques. »</p>
+</article>
+
+<article class="s" id="s41" data-slide="41" data-min="1.5" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">41</span><div class="head"><p class="meta">Partie 8 · Blade</p><h2>Échappement et jeton CSRF</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Blade échappe tout, <code>@csrf</code> prouve que le formulaire vient du site, <code>@can</code> cache ce qui est interdit.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Blade est le moteur de gabarits de Laravel : il transforme ces fichiers en PHP.</p>
+        <p><span class="cue">premier code</span> Voici le formulaire « Ajouter au panier ». L’adresse n’est pas écrite en dur : elle est générée à partir du nom de la route. Si l’adresse change un jour, tous les liens suivent. La directive <code>@csrf</code> ajoute un champ caché avec le jeton de la session : il prouve que le formulaire vient bien de notre site. Sans lui, Laravel répond 419, « page expirée ». Et l’identifiant du produit est affiché entre doubles accolades, donc échappé.</p>
+        <p><span class="cue">second code</span> Dans la page d’une commande, <code>@can('cancel', $order)</code> pose à la policy la même question que le contrôleur. Le bouton « Annuler » n’est affiché que si l’action est permise. C’est ce qu’on a vu sur la commande expédiée.</p>
+        <p>Un mot sur l’échappement : les doubles accolades transforment par exemple le chevron en entité HTML. La seule sortie non échappée du projet est dans le composant d’icônes, avec des dessins SVG écrits dans le code, jamais saisis par un utilisateur.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> Pour le CSRF : « un ticket numéroté remis avec le formulaire : un formulaire venu d’un autre site n’a pas le bon ticket. »</li><li><b>Montrer</b> <code>@csrf</code>, les doubles accolades, puis <code>@can</code> dans le second extrait.</li><li><b>Attention</b> Annoncer soi-même la seule sortie non échappée (les icônes SVG écrites dans le code) avant qu’on la trouve.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">resources/views/components/add-to-cart.blade.php · orders/show.blade.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>action="{{ route('cart.store') }}"</code></td><td>Génère l’URL de la route nommée <code>cart.store</code>.</td><td>Aucune adresse codée en dur dans les vues.</td></tr>
+            <tr><td><code>@csrf</code></td><td>Produit <code>&lt;input type="hidden" name="_token" value="…"&gt;</code> avec le jeton de session.</td><td>Formulaire accepté ; un formulaire venu d’un autre site est rejeté (419).</td></tr>
+            <tr><td><code>value="{{ $product-&gt;id }}"</code></td><td>Affichage échappé par <code>htmlspecialchars</code>.</td><td>Aucun code ne peut être injecté par une valeur affichée.</td></tr>
+            <tr><td><code>@can('cancel', $order) … @endcan</code></td><td>Affiche le bloc seulement si <code>OrderPolicy::cancel</code> répond oui.</td><td>Le bouton « Annuler » disparaît dès que la commande n’est plus en attente.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Passons aux règles métier, en commençant par la plus importante : passer une commande. »</p>
+</article>
+
+<article class="s" id="s42" data-slide="42" data-min="2.5" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">42</span><div class="head"><p class="meta">Partie 8 · Règle métier n°1</p><h2>OrderService : tout ou rien</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Une commande est tout ou rien : transaction, produits relus et verrouillés, totaux calculés par le serveur, stock retiré sous condition.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Voici le cœur de l’application : la méthode qui passe une commande.</p>
+        <p><span class="cue">première ligne</span> Tout se passe dans une transaction. Une transaction regroupe plusieurs écritures : si une erreur survient à l’intérieur, la base annule tout, c’est ce qu’on appelle un « rollback ». Donc jamais de commande sans lignes, ni de stock retiré pour une commande refusée.</p>
+        <p><span class="cue">étape 2</span> Les produits sont relus dans la base, jamais pris du navigateur, et verrouillés pendant la commande. Pour chaque ligne, si le produit n’est plus disponible ou si la quantité dépasse le stock, on note une erreur, et s’il y a au moins une erreur, on lance la <code>CheckoutException</code>.</p>
+        <p><span class="cue">étape 3</span> Les totaux sont calculés côté serveur, avec la remise <strong>actuelle</strong> du client, relue en base, par <code>PriceCalculator</code>.</p>
+        <p><span class="cue">étape 5</span> Enfin, on retire les quantités du stock. Et regardez la condition : on ne décrémente que si le stock est encore supérieur ou égal à la quantité. Si deux clients commandent le dernier article au même moment, la base elle-même refuse la deuxième mise à jour. Aucune ligne n’est modifiée, on lance l’exception, et toute la commande est annulée. Le stock ne peut jamais devenir négatif.</p>
+        <p>Le prix de chaque produit est copié dans la ligne au moment de la commande : c’est le prix figé dont je parlais avec la ramette.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> Reprendre le virement bancaire de la diapositive 7 : tout passe, ou rien ne bouge.</li><li><b>Montrer</b> Suivre les étapes numérotées du code, une par une.</li><li><b>Rythme</b> Prendre les 2,5 minutes. Ralentir sur la condition « stock supérieur ou égal à la quantité » : c’est la base qui tranche entre deux clients simultanés.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Services/OrderService.php · placeOrder()</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>return DB::transaction(function () use (...) {…});</code></td><td>Tout le bloc est atomique ; une exception déclenche le rollback ; la valeur renvoyée (la commande) est retournée.</td><td>Une commande est entièrement enregistrée, ou pas du tout.</td></tr>
+            <tr><td><code>Product::whereIn('id', array_keys($cartItems))-&gt;lockForUpdate()-&gt;get()-&gt;keyBy('id')</code></td><td>Relit les produits du panier, verrouille leurs lignes (<code>SELECT … FOR UPDATE</code>), range le résultat par identifiant.</td><td>Prix et stock à jour ; deux commandes simultanées ne lisent pas le même stock sur MySQL.</td></tr>
+            <tr><td><code>throw new CheckoutException($errors);</code></td><td>Exception propre au projet, porteuse de la liste des messages.</td><td>Retour au panier avec « Stock insuffisant pour … (disponible : n). »</td></tr>
+            <tr><td><code>$client-&gt;fresh()-&gt;special_discount</code></td><td><code>fresh()</code> recharge le client depuis la base.</td><td>Si l’admin a changé la remise entre-temps, c’est la nouvelle qui s’applique.</td></tr>
+            <tr><td><code>PriceCalculator::totals($lines, $discountRate)</code></td><td>Calcul des lignes, du sous-total, de la remise et du total en centimes entiers.</td><td>Totaux exacts, identiques au panier affiché.</td></tr>
+            <tr><td><code>-&gt;where('stock', '&gt;=', $line['quantity'])-&gt;decrement('stock', …)</code></td><td><code>UPDATE products SET stock = stock - q WHERE id = ? AND stock &gt;= q</code> ; renvoie le nombre de lignes modifiées.</td><td>Décrément impossible sous zéro, même en cas de concurrence.</td></tr>
+            <tr><td><code>if ($updated === 0) { throw new CheckoutException([...]); }</code></td><td>0 ligne modifiée = le stock a changé entre la lecture et l’écriture.</td><td>« Le stock a changé pendant la commande. Veuillez réessayer. » et rien n’est enregistré.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt><code>lockForUpdate</code> fonctionne-t-il avec SQLite ?</dt><dd>Le verrou de ligne agit sur MySQL. SQLite, lui, verrouille de toute façon toute la base pendant une écriture. Dans les deux cas, la condition <code>stock &gt;= quantité</code> reste la sécurité finale.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Deuxième règle : un client impatient qui clique deux fois ne doit pas commander deux fois. »</p>
+</article>
+
+<article class="s" id="s43" data-slide="43" data-min="1.5" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">43</span><div class="head"><p class="meta">Partie 8 · Règle métier n°2</p><h2>Un double clic ne crée qu’une commande</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Trois couches contre la double commande : un jeton UUID, la recherche de ce jeton, et un index unique en base.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le problème est très concret : un client clique deux fois sur « Confirmer », ou rafraîchit la page après l’envoi. Sans précaution, on aurait deux commandes et deux fois le stock retiré.</p>
+        <p><span class="cue">cartes de droite</span> Trois couches se complètent. Un : le formulaire reçoit un identifiant unique, un UUID, à chaque affichage. Deux : le service cherche d’abord s’il existe déjà une commande avec ce jeton pour ce client, et si oui, il la renvoie au lieu d’en créer une nouvelle. <span class="cue">code, premier bloc</span> C’est le premier bloc de code.</p>
+        <p>Trois : si deux requêtes arrivent exactement au même moment, elles peuvent toutes les deux passer la vérification. Mais la colonne du jeton a un index unique dans la base : la deuxième insertion échoue. <span class="cue">second bloc</span> On attrape cette erreur précise et on renvoie la commande qui a gagné.</p>
+        <p>Le client ne voit jamais qu’une seule commande. En plus, le JavaScript désactive le bouton après le premier clic, mais ça, c’est du confort : la vraie garantie est côté serveur et dans la base.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Un ticket de file d’attente à usage unique : présenter deux fois le même ticket ne donne pas deux passages. »</li><li><b>Montrer</b> Les cartes 1, 2, 3, puis les deux blocs de code.</li><li><b>Attention</b> Le JavaScript qui désactive le bouton n’est que du confort : la garantie est côté serveur.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Services/OrderService.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>Order::where('checkout_token', $checkoutToken)-&gt;where('client_id', $client-&gt;id)-&gt;first()</code></td><td>Cherche une commande déjà créée avec ce jeton, pour ce client uniquement.</td><td>Un deuxième envoi du même formulaire retrouve la première commande.</td></tr>
+            <tr><td><code>if ($existing) { return $existing; }</code></td><td>Renvoie la commande existante sans rien écrire.</td><td>Pas de doublon, pas de second retrait de stock.</td></tr>
+            <tr><td><code>catch (UniqueConstraintViolationException)</code></td><td>Exception levée par Laravel quand la base refuse une valeur en double sur un index unique.</td><td>Les envois strictement simultanés sont aussi couverts.</td></tr>
+            <tr><td><code>Order::where('checkout_token', $checkoutToken)-&gt;firstOrFail()</code></td><td>Recharge la commande gagnante (erreur si, contre toute attente, elle n’existe pas).</td><td>Les deux requêtes redirigent vers la même page de commande.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Troisième règle : les calculs d’argent doivent être exacts au centime. »</p>
+</article>
+
+<article class="s" id="s44" data-slide="44" data-min="1.5" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">44</span><div class="head"><p class="meta">Partie 8 · Règle métier n°3</p><h2>L’argent se calcule en centimes entiers</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>L’argent se calcule en centimes entiers : 3 750 − 375 = 3 375 centimes, soit 33,75 DH.</p>
+    <section class="say"><h3>À dire</h3>
+        <p><span class="cue">ligne du bas</span> Une petite expérience : en PHP, 0,1 plus 0,2 ne vaut pas exactement 0,3, mais 0,30000000000000004. Les nombres à virgule sont stockés en binaire, et 0,1 ne s’y représente pas exactement. Sur une facture, ce genre d’écart finit par faire une erreur d’un centime.</p>
+        <p>La solution : tout calculer en centimes, avec des nombres entiers. <span class="cue">toCents</span> La méthode <code>toCents</code> transforme « 12,50 » en 1250 sans jamais passer par un nombre à virgule : elle découpe le texte autour du point, complète les décimales à deux chiffres, puis fait unités fois cent plus décimales.</p>
+        <p><span class="cue">discount</span> Pour la remise, on multiplie le sous-total par le taux, on ajoute 50, et on fait une division entière par 100. Ajouter 50 avant de diviser, c’est arrondir au centime le plus proche, les demis vers le haut.</p>
+        <p><span class="cue">carte de droite</span> L’exemple de la démonstration : trois cahiers à 12,50, c’est 3 750 centimes. La remise de 10 % : 3 750 fois 10, plus 50, divisé par 100, donne 375 centimes. Le total est 3 375 centimes, soit 33,75 dirhams, exactement ce que vous avez vu à l’écran.</p>
+        <p><code>PriceCalculator</code> est la seule classe qui calcule de l’argent, et elle a ses propres tests unitaires.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Commencer par l’expérience 0,1 + 0,2 (elle capte l’attention), puis <code>toCents</code>, puis refaire le calcul de la démonstration à voix haute.</li><li><b>Attention</b> Ajouter 50 avant de diviser par 100, c’est arrondir au centime le plus proche.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">app/Services/PriceCalculator.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet dans l’application</th></tr></thead><tbody>
+            <tr><td><code>toCents(string|int $amount): int</code></td><td>Accepte un texte ou un entier (type union PHP 8), renvoie toujours un entier.</td><td>Les montants de la base (« 12.50 ») deviennent des centimes exacts.</td></tr>
+            <tr><td><code>[$units, $decimals] = array_pad(explode('.', $amount, 2), 2, '0');</code></td><td>Coupe au point en deux morceaux au plus ; s’il n’y a pas de point, la partie décimale vaut « 0 ».</td><td>« 12 » → 12 et 0 ; « 12.5 » → 12 et 5.</td></tr>
+            <tr><td><code>substr(str_pad($decimals, 2, '0'), 0, 2)</code></td><td>Complète à droite jusqu’à 2 chiffres, puis garde 2 chiffres.</td><td>« 5 » devient « 50 » : 12.5 = 1250 centimes, pas 1205.</td></tr>
+            <tr><td><code>((int) $units) * 100 + (int) $decimals</code></td><td>Calcul uniquement en entiers.</td><td>Aucune erreur d’arrondi possible.</td></tr>
+            <tr><td><code>intdiv($subtotalCents * $rate + 50, 100)</code></td><td>Division entière ; le +50 arrondit au centime le plus proche, demi vers le haut.</td><td>Remise de 10 % sur 37,50 : 3,75 DH exactement.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Et quand quelque chose se passe mal, que voit l’utilisateur ? »</p>
+</article>
+
+<article class="s" id="s45" data-slide="45" data-min="1.5" data-part-name="Partie 8 · Sécurité et règles">
+    <header><span class="n">45</span><div class="head"><p class="meta">Partie 8 · Erreurs</p><h2>Quand quelque chose se passe mal</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Une erreur prévue donne un message là où l’utilisateur agit ; une erreur de droits ou d’adresse donne une page d’erreur.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le principe est simple : une erreur prévue, comme une saisie invalide ou un stock insuffisant, donne un message clair à l’endroit où l’utilisateur agit. Une erreur de droits ou une page introuvable donne une page d’erreur.</p>
+        <p><span class="cue">tableau</span> Un champ invalide renvoie au formulaire avec le message. Un stock insuffisant ou un panier vide renvoie au panier avec la <code>CheckoutException</code>. Un changement de statut impossible affiche « Impossible de passer de… à… ». Une personne non connectée est redirigée vers la connexion. Une personne sans le droit voit une page 403 ; un produit introuvable ou masqué, une page 404. Un jeton expiré donne 419, trop d’essais de connexion 429, et une erreur imprévue une page 500 en français.</p>
+        <p><span class="cue">capture</span> Sur la capture, le refus du serveur : l’étiqueteuse en a déjà 2 dans le panier, j’en demande 1 de plus, il n’y en a que 2 en stock.</p>
+        <p>Les pages 403, 404, 419, 429 et 500 sont personnalisées dans <code>resources/views/errors</code>. Et en production, le réglage <code>APP_DEBUG=false</code> évite d’afficher le détail technique d’une erreur au public.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Parcourir le tableau rapidement de haut en bas, puis s’arrêter sur la capture du stock insuffisant.</li><li><b>Attention</b> <code>APP_DEBUG=false</code> en production : le public ne voit jamais le détail technique.</li></ul></section>
+    <p class="next"><b>Transition →</b> « Tout cela, comment être sûr que ça marche, et que ça continue de marcher ? Avec des tests automatisés. »</p>
+</article>
+
+<p class="part">Partie 9 · Tests et limites — 10 min</p>
+
+<article class="s" id="s46" data-slide="46" data-min="2" data-part-name="Partie 9 · Tests et limites">
+    <header><span class="n">46</span><div class="head"><p class="meta">Partie 9 · Tests automatisés</p><h2>64 tests, 446 vérifications, tous verts</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>64 tests, 446 vérifications, sur une base en mémoire qui ne touche jamais les données de démonstration.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Le projet contient 64 tests automatisés, qui font 446 vérifications. Je les ai lancés le 9 décembre : tous passent.</p>
+        <p>Il y a deux sortes de tests. Un test unitaire vérifie une petite pièce seule : ici, le calculateur de prix, avec ses centimes et ses arrondis. Un test de fonctionnalité simule une vraie requête HTTP, comme si un navigateur visitait le site, puis regarde la réponse et le contenu de la base.</p>
+        <p><span class="cue">tableau</span> Les tests couvrent l’inscription et la connexion, le catalogue et ses filtres, la commande avec la remise, les prix figés, le stock et le double envoi, les droits d’accès et les erreurs 403, la gestion administrateur, les exports dans les trois formats avec la protection contre les formules, les produits masqués et les images, et les réponses JSON du JavaScript.</p>
+        <p>Un point important : les tests utilisent une base SQLite en mémoire, recréée à chaque test par les migrations. Ils sont indépendants les uns des autres, et ils ne touchent jamais la base de démonstration.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Image</b> « Un test unitaire vérifie une pièce du moteur ; un test de fonctionnalité fait un tour de piste avec la voiture entière. »</li><li><b>Montrer</b> La sortie « 64 passed », puis le tableau par fichier.</li><li><b>Si on me le demande</b> Les lancer en direct : <code>php artisan test</code>, environ 20 à 40 secondes selon la machine.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <table><thead><tr><th>Élément</th><th>Ce que ça veut dire</th><th>Effet</th></tr></thead><tbody>
+            <tr><td><code>php artisan test</code></td><td>Lance PHPUnit à travers Artisan, avec un affichage lisible.</td><td>Une commande pour tout vérifier avant une livraison.</td></tr>
+            <tr><td><code>Tests: 64 passed (446 assertions)</code></td><td>64 méthodes de test ; une assertion est une vérification (« je m’attends à… »).</td><td>Aucun test en échec lors de l’exécution du 9 décembre 2026.</td></tr>
+            <tr><td><code>phpunit.xml</code> (base en mémoire)</td><td>Configure les tests avec une base SQLite <code>:memory:</code>.</td><td><code>database.sqlite</code> n’est jamais modifiée par les tests.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>La durée de 38 secondes ?</dt><dd>Elle varie d’une exécution à l’autre selon la machine.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Lisons un test ensemble : celui du double envoi. »</p>
+</article>
+
+<article class="s" id="s47" data-slide="47" data-min="2" data-part-name="Partie 9 · Tests et limites">
+    <header><span class="n">47</span><div class="head"><p class="meta">Partie 9 · Lire un test</p><h2>Le double envoi, vérifié automatiquement</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Un test se lit en trois temps : préparer, agir, vérifier ; ici, une seule commande et un stock qui ne baisse qu’une fois.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Un test suit toujours le même schéma : préparer, agir, vérifier.</p>
+        <p><span class="cue">début</span> Préparer : on connecte un client de test, on met une ramette dans son panier, et on fabrique un jeton de commande.</p>
+        <p><span class="cue">milieu</span> Agir : on envoie la commande une première fois. Puis, pour être sûr, on remet une ramette dans le panier, et on renvoie la commande avec le <strong>même</strong> jeton.</p>
+        <p><span class="cue">fin</span> Vérifier, trois choses. Il n’y a qu’une seule commande en base. Les deux réponses redirigent vers la même page de commande. Et le stock de la ramette n’a baissé qu’une fois : il passe de 10 à 9, pas à 8.</p>
+        <p>Si demain quelqu’un modifie le service et casse cette protection, ce test échoue immédiatement. C’est tout l’intérêt.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Le haut, le milieu et le bas du code, avec la main.</li><li><b>Attention</b> La preuve chiffrée : le stock passe de 10 à 9, pas à 8.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <p class="file">tests/Feature/CheckoutTest.php</p>
+        <table><thead><tr><th>Code</th><th>Ce que ça veut dire</th><th>Effet</th></tr></thead><tbody>
+            <tr><td><code>test_repeated_submission_creates_only_one_order()</code></td><td>Le nom décrit le comportement attendu ; PHPUnit exécute les méthodes qui commencent par <code>test</code>.</td><td>Le rapport de tests se lit comme une liste de règles.</td></tr>
+            <tr><td><code>$this-&gt;actingAs($this-&gt;customer);</code></td><td>Simule un utilisateur connecté.</td><td>Les requêtes suivantes passent les middlewares <code>auth</code> et <code>customer</code>.</td></tr>
+            <tr><td><code>$token = (string) Str::uuid();</code></td><td>Fabrique un UUID, comme le formulaire réel.</td><td>Le même jeton est réutilisé pour les deux envois.</td></tr>
+            <tr><td><code>$this-&gt;checkout('LIV', $token)</code></td><td>Méthode d’aide de la classe de test : envoie un POST vers <code>/commande</code>.</td><td>Reproduit exactement un clic sur « Confirmer ».</td></tr>
+            <tr><td><code>assertSame(1, Order::count())</code></td><td>Vérifie qu’il y a exactement une commande en base.</td><td>Pas de doublon.</td></tr>
+            <tr><td><code>assertSame($first-&gt;headers-&gt;get('Location'), $second-&gt;headers-&gt;get('Location'))</code></td><td>Compare l’adresse de redirection des deux réponses.</td><td>Les deux clics mènent à la même commande.</td></tr>
+            <tr><td><code>assertSame(9, $this-&gt;ream-&gt;fresh()-&gt;stock)</code></td><td>Recharge la ramette depuis la base et vérifie son stock.</td><td>Le stock n’a été retiré qu’une fois (10 → 9).</td></tr>
+        </tbody></table>
+    </section>
+    <p class="next"><b>Transition →</b> « Les tests montrent ce qui marche. Il faut aussi dire ce que l’application ne fait pas. »</p>
+</article>
+
+<article class="s" id="s48" data-slide="48" data-min="3.5" data-part-name="Partie 9 · Tests et limites">
+    <header><span class="n">48</span><div class="head"><p class="meta">Partie 9 · Honnêteté</p><h2>Ce que l’application ne fait pas</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Je présente moi-même les limites : elles sont connues, vérifiées, et pas cachées.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Je préfère vous dire moi-même les limites de l’application. Chaque point a été vérifié dans le code.</p>
+        <p>Il n’y a pas de paiement en ligne : c’est un choix de périmètre, puisque le sujet demande les conditions « à la livraison » et « à 30 jours ». Il n’y a pas de « mot de passe oublié », ni de vérification de l’adresse e-mail, et aucun e-mail n’est envoyé, ni pour confirmer une commande, ni quand son statut change. Les totaux ne comprennent ni frais de livraison ni TVA.</p>
+        <p>Une commande validée ne peut plus être modifiée, et son statut ne recule jamais. Chaque produit a une seule image, sans variantes de couleur ou de taille. La recherche utilise un simple <code>LIKE</code> : elle ne tolère pas les fautes de frappe.</p>
+        <p>Il n’y a qu’un seul niveau d’administrateur, et pas d’historique de qui a modifié quoi. Les exports sont construits en mémoire, ce qui convient à une petite boutique, mais pas à des centaines de milliers de lignes.</p>
+        <p>Et enfin, comme je l’ai dit sur le tableau de bord, le « chiffre d’affaires » compte aussi les commandes encore en attente.</p>
+        <p>Ce ne sont pas des erreurs cachées : ce sont des limites connues, et la diapositive suivante montre comment les lever.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Ton</b> Assumé, sans s’excuser. Pour le paiement, dire « c’est un choix de périmètre, imposé par le sujet ».</li><li><b>Montrer</b> Une limite par carte, sans s’attarder.</li><li><b>Attention</b> Finir en annonçant que chaque limite a une solution à la diapositive suivante.</li></ul></section>
+    <section class="qa"><h3>Si on me demande</h3><dl>
+        <dt>Comment l’avez-vous vérifié ?</dt><dd>Aucune route de réinitialisation de mot de passe dans <code>routes/web.php</code>, aucun dossier <code>app/Mail</code>, aucun calcul de TVA dans <code>PriceCalculator</code>.</dd>
+    </dl></section>
+    <p class="next"><b>Transition →</b> « Voici des améliorations réalistes, faisables avec ce que Laravel propose déjà. »</p>
+</article>
+
+<article class="s" id="s49" data-slide="49" data-min="2.5" data-part-name="Partie 9 · Tests et limites">
+    <header><span class="n">49</span><div class="head"><p class="meta">Partie 9 · Suite possible</p><h2>Des améliorations réalistes</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Chaque limite a une solution réaliste avec les outils de Laravel, sans réécrire l’application.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>« Réaliste » veut dire : faisable avec les outils de Laravel, sans réécrire l’application.</p>
+        <p>Pour les comptes : le mot de passe oublié et la vérification d’e-mail, que Laravel fournit déjà sous forme de briques prêtes à l’emploi. Pour les notifications : des e-mails de confirmation et de changement de statut, envoyés en file d’attente, pour que le client n’attende pas l’envoi. Pour le paiement : un prestataire de paiement en ligne, ajouté comme troisième condition.</p>
+        <p>Pour la mise en production : MySQL, où le verrouillage des lignes prend tout son sens, le HTTPS, le mode débogage désactivé et des sauvegardes. Pour la gestion : un journal des modifications de l’administrateur, des rôles plus fins, la TVA et les frais de port. Et pour la qualité : des tests dans un vrai navigateur avec Laravel Dusk, et une intégration continue qui relance les tests à chaque modification.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Relier chaque carte à une limite de la diapositive précédente.</li><li><b>Rythme</b> C’est la diapositive à raccourcir en cas de retard : en 30 secondes, citer seulement le titre des cartes.</li></ul></section>
+    <p class="watch"><b>En retard ?</b> Lire seulement les six titres des cartes (Comptes, Notifications, Paiement, Production, Gestion, Qualité) et passer à la conclusion.</p>
+    <p class="next"><b>Transition →</b> « Pour conclure, quatre idées à retenir. »</p>
+</article>
+
+<p class="part">Partie 10 · Conclusion et questions — 14 min</p>
+
+<article class="s" id="s50" data-slide="50" data-min="2" data-part-name="Partie 10 · Conclusion">
+    <header><span class="n">50</span><div class="head"><p class="meta">Partie 10 · Récapitulatif</p><h2>Ce qu’il faut retenir</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Laravel a donné la structure et la sécurité de base ; le projet a traduit les règles du sujet en code vérifiable.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Si vous ne deviez retenir que quatre choses.</p>
+        <p><span class="cue">carte 1</span> Laravel : les routes, Eloquent, Blade, la validation, l’authentification, les migrations et les tests nous donnent la structure et la sécurité de base.</p>
+        <p><span class="cue">carte 2</span> Le trajet : pour chaque écran, c’est le même chemin. Route, middleware, contrôleur, service ou modèle, base de données, vue Blade.</p>
+        <p><span class="cue">carte 3</span> Les règles métier : des prix relus et figés, des calculs en centimes entiers, une commande en transaction, un stock qui ne devient jamais négatif, une seule commande par jeton, et l’archivage au lieu de la suppression.</p>
+        <p><span class="cue">carte 4</span> La preuve : 64 tests automatisés, et les deux démonstrations que vous avez vues.</p>
+        <p>Pour résumer en une phrase : Laravel nous a donné la structure et la sécurité de base ; le travail du projet, c’est d’avoir traduit les règles du sujet en code vérifiable.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Montrer</b> Les quatre cartes dans l’ordre, puis regarder le jury pour la phrase finale.</li><li><b>Rythme</b> Ralentir sur la dernière phrase, faire une pause, puis passer à « Merci ».</li></ul></section>
+    <p class="next"><b>Transition →</b> « Je vous remercie. » <span class="cue">diapositive suivante</span></p>
+</article>
+
+<article class="s" id="s51" data-slide="51" data-min="12" data-part-name="Partie 10 · Conclusion">
+    <header><span class="n">51</span><div class="head"><p class="meta">Partie 10 · Merci</p><h2>Merci pour votre attention · Questions ?</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Écouter, reformuler, puis répondre par le trajet : route, contrôleur, service, table.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Merci pour votre attention. Je réponds volontiers à vos questions, que ce soit sur la démonstration, le code, la base de données, la sécurité ou les limites. Si c’est utile, je peux rouvrir l’application ou le fichier concerné.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Méthode</b> Reformuler la question avant de répondre (« si je comprends bien, vous demandez… ») : cela laisse le temps de réfléchir et évite de répondre à côté.</li><li><b>Répondre</b> Court d’abord, puis proposer de montrer le fichier ou l’écran concerné.</li><li><b>Si je ne sais pas</b> « Je ne l’ai pas vérifié, je préfère ne pas l’affirmer » : c’est mieux qu’une réponse inventée. Les 27 réponses vérifiées sont dans <code>docs/questions-probables.md</code>.</li></ul></section>
+    <section class="qa"><h3>Méthode pour répondre</h3><dl>
+        <dt>Partir du trajet d’une requête</dt><dd>Quelle route, quel contrôleur, quel service, quelle table (diapositive 13). C’est presque toujours la meilleure porte d’entrée.</dd>
+        <dt>Si je ne sais pas</dt><dd>Je le dis, et j’ouvre le fichier avec le public plutôt que d’inventer. Réponses préparées : <code>docs/questions-probables.md</code>.</dd>
+        <dt>Pour montrer quelque chose</dt><dd>Taper le numéro de la diapositive puis Entrée dans le diaporama (ex. 4 2 Entrée pour <code>OrderService</code>).</dd>
+    </dl></section>
+    <section class="qa"><h3>Questions probables</h3><dl>
+        <dt>Pourquoi Laravel plutôt que PHP natif ?</dt><dd>Diapositives 9 à 11 : moins de code à écrire et surtout moins d’endroits où oublier une protection (CSRF, échappement, validation).</dd>
+        <dt>Que se passe-t-il si deux clients achètent le dernier article ?</dt><dd>Diapositive 42 : transaction et <code>where stock &gt;= quantité</code> ; le second reçoit « Le stock a changé pendant la commande », rien n’est enregistré pour lui.</dd>
+        <dt>Un client peut-il modifier un prix ?</dt><dd>Non : le panier ne contient que des identifiants et des quantités ; les prix et la remise sont relus en base au moment de la commande (diapositives 25 et 42).</dd>
+        <dt>Pourquoi archiver au lieu de supprimer ?</dt><dd>Pour garder l’historique : une commande doit toujours pointer vers son client et ses produits (diapositives 18 et 20).</dd>
+        <dt>Un client peut-il voir la commande d’un autre ?</dt><dd>Non : <code>OrderPolicy::view</code> renvoie 403, et un test le vérifie (diapositive 40).</dd>
+        <dt>Pourquoi le message 403 est-il en anglais ?</dt><dd>C’est le message par défaut de Laravel quand une policy refuse ; le middleware admin, lui, a un message en français. Le traduire est une petite amélioration.</dd>
+    </dl></section>
+    <p class="watch"><b>Pour moi :</b> les diapositives suivantes (Plan B) ne servent que si l’application ne répond pas pendant une démonstration.</p>
+</article>
+
+<p class="part">Annexes · Plan B — hors minutage</p>
+
+<article class="s annex" id="s52" data-slide="52" data-min="0" data-part-name="Annexes · Plan B">
+    <header><span class="n">52</span><div class="head"><p class="meta">Plan B · parcours client</p><h2>Si l’application ne répond pas : captures réelles</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Plan B : montrer la capture, dire ce qu’elle prouve, et continuer sans s’excuser.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>L’application ne répond pas, je vous montre donc le même parcours avec des captures réelles, prises sur l’application avec les mêmes données de démonstration. <span class="cue">cliquer une capture pour l’agrandir</span></p>
+        <p>Un : la recherche « cahier » donne deux produits. Deux : sur l’étiqueteuse, le serveur refuse un ajout au-delà du stock. Trois et quatre : connectée, Khadija a sa remise de 10 %, total 33,75 dirhams. Cinq : sans condition de paiement, la commande est refusée ; avec « à 30 jours », elle est confirmée, Com-000018. Six : la même commande, annulée par la cliente.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Méthode</b> « L’application ne répond pas, je vous montre les captures prises sur la même démonstration. » Puis dérouler les étapes comme en direct.</li></ul></section>
+    <p class="next"><b>Ensuite →</b> diapositive 53, puis retour aux diapositives de code (<kbd>2</kbd><kbd>8</kbd> Entrée, par exemple).</p>
+</article>
+
+<article class="s annex" id="s53" data-slide="53" data-min="0" data-part-name="Annexes · Plan B">
+    <header><span class="n">53</span><div class="head"><p class="meta">Plan B · espace client</p><h2>Suivi, documents et droits</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Les captures prouvent la même chose que la démonstration : suivi, documents et droits.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>La suite du parcours client : l’historique « Mes commandes », le suivi d’une commande expédiée, sans bouton d’annulation, un vrai PDF de commande, la page « Mes données » et le fichier Excel des commandes. Et pour finir, un client qui tape l’adresse de l’administration reçoit une page 403.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Méthode</b> Pour chaque capture : ce qu’on voit, puis le fichier qui l’a produit.</li></ul></section>
+    <p class="watch"><b>À savoir :</b> la capture du PDF (Com-000001) et celle du fichier Excel viennent d’un essai précédent ; les autres ont été prises avec les données de démonstration actuelles.</p>
+</article>
+
+<article class="s annex" id="s54" data-slide="54" data-min="0" data-part-name="Annexes · Plan B">
+    <header><span class="n">54</span><div class="head"><p class="meta">Plan B · administrateur</p><h2>Le parcours admin en captures</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Le parcours admin en captures, dans l’ordre exact de la démonstration.</p>
+    <section class="say"><h3>À dire</h3>
+        <p>Côté administrateur : un, le tableau de bord. Deux, la commande Com-000017 passée à « Expédiée ». Trois, le prix « abc » refusé, saisies conservées. Quatre, Pr-000001 archivé parce qu’il figure dans des commandes, puis restauré. Cinq, la remise de 150 % : j’ai retiré la limite du navigateur pour montrer que le serveur refuse aussi, « doit être compris entre 0 et 100 ». Six, le filtre « Stock faible », que l’on peut exporter.</p>
+    </section>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Méthode</b> Suivre la numérotation des captures ; elle correspond aux étapes de la diapositive 37.</li></ul></section>
+</article>
+
+<article class="s annex" id="s55" data-slide="55" data-min="0" data-part-name="Annexes · Plan B">
+    <header><span class="n">55</span><div class="head"><p class="meta">Aide-mémoire</p><h2>Commandes à avoir sous la main</h2></div><p class="time"></p></header>
+    <p class="key"><b>L’idée à faire passer</b>Aide-mémoire : commandes et comptes à garder sous la main.</p>
+    <section class="how"><h3>Comment l’expliquer</h3><ul><li><b>Usage</b> À ouvrir seulement si on me demande comment lancer, tester ou remettre à zéro le projet.</li></ul></section>
+    <section class="code"><h3>Le code expliqué</h3>
+        <table><thead><tr><th>Commande</th><th>Ce qu’elle fait</th><th>Quand l’utiliser</th></tr></thead><tbody>
+            <tr><td><code>composer install</code></td><td>Télécharge Laravel et les paquets de <code>composer.lock</code>.</td><td>Première installation.</td></tr>
+            <tr><td><code>copy .env.example .env</code></td><td>Crée le fichier de configuration local (<code>cp</code> sous Linux/macOS).</td><td>Première installation.</td></tr>
+            <tr><td><code>php artisan key:generate</code></td><td>Génère la clé de chiffrement de l’application (sessions, cookies).</td><td>Première installation.</td></tr>
+            <tr><td><code>php artisan migrate --seed</code></td><td>Crée les tables puis les remplit avec les données de démonstration.</td><td>Première installation.</td></tr>
+            <tr><td><code>php artisan storage:link</code></td><td>Lien <code>public/storage</code> → <code>storage/app/public</code>.</td><td>Images de produits absentes.</td></tr>
+            <tr><td><code>php artisan serve</code></td><td>Serveur local sur <code>http://127.0.0.1:8000</code>.</td><td>Avant chaque démonstration ; à relancer si le site ne répond plus.</td></tr>
+            <tr><td><code>php artisan migrate:fresh --seed</code></td><td>Supprime toutes les tables, les recrée et remet les données.</td><td>Avant ou après la séance seulement : efface tout le contenu.</td></tr>
+            <tr><td><code>php artisan route:list</code></td><td>Liste les routes, leurs middlewares et contrôleurs.</td><td>Question sur une adresse.</td></tr>
+            <tr><td><code>php artisan test</code></td><td>Lance les 64 tests.</td><td>Prouver que tout fonctionne.</td></tr>
+        </tbody></table>
+    </section>
+    <p class="watch"><b>Comptes de démonstration</b> (mot de passe <code>password</code>) : <code>admin@larashop.test</code>, <code>client@larashop.test</code> (Khadija), <code>youssef@larashop.test</code>, <code>sara@larashop.test</code>.</p>
+</article>
+
+</main>
+
+<script>
+(() => {
+    const articles = [...document.querySelectorAll('article.s')];
+    const byNum = new Map(articles.map((a) => [Number(a.dataset.slide), a]));
+    const total = articles.length;
+    const mins = (a) => Number(a.dataset.min || 0);
+
+    // Long code tokens: allow line breaks before -> and after ::, (, and commas only.
+    document.querySelectorAll('.code td:first-child code').forEach((el) => {
+        if (el.children.length) return;
+        const parts = el.textContent.split(/(?=->)|(?<=::|\(|,)/);
+        el.textContent = '';
+        parts.forEach((part, i) => {
+            if (i) el.append(document.createElement('wbr'));
+            if (!part.startsWith('->')) { el.append(part); return; }
+            const arrow = document.createElement('span');
+            arrow.className = 'arrow'; arrow.textContent = '->';
+            el.append(arrow, part.slice(2));
+        });
+    });
+
+    // Planned start / end of every slide (minutes from the beginning), from data-min.
+    let t = 0;
+    articles.forEach((a) => { a.dataset.start = t; t += mins(a); a.dataset.end = t; });
+    const hhmm = (m) => `${String(Math.floor(m)).padStart(2, '0')}:${m % 1 ? '30' : '00'}`;
+    articles.forEach((a) => {
+        const box = a.querySelector('.time');
+        if (!box) return;
+        const m = mins(a);
+        box.innerHTML = m
+            ? `<b>${String(m).replace('.', ',')} min</b><br>de ${hhmm(+a.dataset.start)} à ${hhmm(+a.dataset.end)}`
+            : '<b>annexe</b><br>hors minutage';
+    });
+
+    // Plan table (one row per part).
+    const plan = document.querySelector('[data-plan] tbody');
+    const parts = [];
+    articles.forEach((a) => {
+        const key = a.dataset.partName;
+        let p = parts.find((x) => x.key === key);
+        if (!p) { p = { key, first: +a.dataset.slide, last: +a.dataset.slide, start: +a.dataset.start, end: +a.dataset.end }; parts.push(p); }
+        p.last = +a.dataset.slide; p.end = +a.dataset.end;
+    });
+    parts.forEach((p) => {
+        const tr = document.createElement('tr');
+        const span = p.start === p.end ? 'hors minutage' : `${hhmm(p.start)} → ${hhmm(p.end)} (${String(p.end - p.start).replace('.', ',')} min)`;
+        tr.innerHTML = `<td><a href="#s${p.first}">${p.key}</a></td><td>${p.first}–${p.last}</td><td>${span}</td>`;
+        plan.append(tr);
+    });
+
+    // ---- Chronometer (kept in localStorage: a reload does not lose the time) ----
+    const KEY = 'larashop-script-timer';
+    let timer = JSON.parse(localStorage.getItem(KEY) || 'null') || { startedAt: null, pausedTotal: 0, pausedAt: null };
+    const save = () => localStorage.setItem(KEY, JSON.stringify(timer));
+    const elapsed = () => {
+        if (!timer.startedAt) return 0;
+        const now = timer.pausedAt ?? Date.now();
+        return now - timer.startedAt - timer.pausedTotal;
+    };
+    const timerBtn = document.querySelector('[data-timer]');
+    const clockEl = document.querySelector('[data-clock]');
+    const paceEl = document.querySelector('[data-pace]');
+    const toggleTimer = () => {
+        if (!timer.startedAt) timer.startedAt = Date.now();
+        else if (timer.pausedAt) { timer.pausedTotal += Date.now() - timer.pausedAt; timer.pausedAt = null; }
+        else timer.pausedAt = Date.now();
+        save(); render();
+    };
+    const resetTimer = () => {
+        if (timer.startedAt && !confirm('Remettre le chronomètre à zéro ?')) return;
+        timer = { startedAt: null, pausedTotal: 0, pausedAt: null }; save(); render();
+    };
+
+    // ---- Current slide ----
+    let current = 1;
+    const follow = document.querySelector('[data-follow]');
+    const setCurrent = (n, scroll, initial = false) => {
+        if (!byNum.has(n)) return;
+        current = n;
+        articles.forEach((a) => a.classList.toggle('current', +a.dataset.slide === n));
+        if (scroll && follow.checked) byNum.get(n).scrollIntoView({ block: 'start' });
+        if (!initial && location.hash !== `#s${n}`) history.replaceState(null, '', `#s${n}`);
+        render();
+    };
+
+    function render() {
+        const ms = elapsed();
+        const s = Math.floor(ms / 1000);
+        clockEl.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        const running = Boolean(timer.startedAt && !timer.pausedAt);
+        timerBtn.textContent = !timer.startedAt ? 'Démarrer' : (running ? 'Pause' : 'Reprendre');
+        timerBtn.setAttribute('aria-pressed', String(running));
+        const a = byNum.get(current);
+        document.querySelector('[data-now-title]').textContent = `${current} / ${total} · ${a.querySelector('h2').textContent}`;
+        document.querySelector('[data-now-meta]').textContent = mins(a)
+            ? `${a.dataset.partName} · prévue de ${hhmm(+a.dataset.start)} à ${hhmm(+a.dataset.end)}`
+            : `${a.dataset.partName} · annexe, hors minutage`;
+        if (!timer.startedAt) { paceEl.className = 'pace'; paceEl.textContent = 'Chrono arrêté (T)'; return; }
+        if (!mins(a)) { paceEl.className = 'pace'; paceEl.textContent = 'annexe'; return; }
+        const diff = ms / 60000 - Number(a.dataset.start);
+        const late = ms / 60000 - Number(a.dataset.end);
+        let cls = 'ok'; let txt = 'dans les temps';
+        if (late > 1) { cls = 'late'; txt = `${Math.round(late)} min de retard`; }
+        else if (diff < -1.5) { cls = 'early'; txt = `${Math.round(-diff)} min d’avance`; }
+        paceEl.className = `pace ${cls}`; paceEl.textContent = txt;
+    }
+
+    // ---- Link with the slideshow (index.html opened this window with P) ----
+    const linkEl = document.querySelector('[data-link]');
+    let deck = window.opener || null;
+    const tellDeck = (msg) => {
+        if (deck && !deck.closed) { deck.postMessage({ larashop: true, ...msg }, '*'); return true; }
+        return false;
+    };
+    window.addEventListener('message', (event) => {
+        const d = event.data || {};
+        if (!d.larashop) return;
+        deck = event.source || deck;
+        linkEl.textContent = 'diaporama relié'; linkEl.classList.add('on');
+        if (Number.isInteger(d.slide)) setCurrent(d.slide, true);
+        if (d.timer === 'toggle') toggleTimer();
+    });
+    const go = (delta) => {
+        if (!tellDeck({ go: delta > 0 ? 'next' : 'prev' })) setCurrent(Math.max(1, Math.min(total, current + delta)), true);
+    };
+
+    document.querySelector('[data-prev]').addEventListener('click', () => go(-1));
+    document.querySelector('[data-next]').addEventListener('click', () => go(1));
+    timerBtn.addEventListener('click', toggleTimer);
+    document.querySelector('[data-reset]').addEventListener('click', resetTimer);
+    articles.forEach((a) => a.querySelector('header').addEventListener('click', () => {
+        const n = +a.dataset.slide;
+        if (!tellDeck({ goto: n })) setCurrent(n, false);
+    }));
+    document.addEventListener('keydown', (e) => {
+        if (e.target.closest('input, textarea, select')) return;
+        if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go(1); }
+        else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+        else if (e.key === 't' || e.key === 'T') toggleTimer();
+    });
+    window.addEventListener('storage', (e) => { if (e.key === KEY) { timer = JSON.parse(e.newValue || 'null') || timer; render(); } });
+    setInterval(render, 1000);
+
+    const fromHash = Number((location.hash.match(/^#s(\d+)$/) || [])[1]);
+    setCurrent(fromHash || 1, Boolean(fromHash), true);
+    if (deck) { tellDeck({ hello: true }); linkEl.textContent = 'diaporama relié'; linkEl.classList.add('on'); }
+})();
+</script>
+</body>
+</html>
